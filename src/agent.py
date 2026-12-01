@@ -560,6 +560,15 @@ def handle_title(memory: Memory | None = None) -> None:  # noqa: ARG001
     input_exec.confirm()
 
 
+def handle_transition(memory: Memory | None = None) -> None:  # noqa: ARG001
+    """Animação entre telas: não aperta nada.
+
+    Se a tela parar de mudar, o antitravamento (`src/stall.py`) empurra X, que é
+    o que um aviso sem painel reconhecível pediria (ADR-107).
+    """
+    logger.info("Transição — esperando a tela assentar")
+
+
 def handle_menu(memory: Memory | None = None) -> None:  # noqa: ARG001
     logger.info("Menu — apertando cancel pra sair")
     input_exec.cancel()
@@ -585,6 +594,7 @@ _HANDLERS = {
     GameState.GAME_OVER: handle_game_over,
     GameState.DECK: handle_deck,
     GameState.NOTICE: handle_notice,
+    GameState.TRANSITION: handle_transition,
     GameState.SHOP: handle_menu,  # placeholder
 }
 

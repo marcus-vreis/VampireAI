@@ -213,7 +213,8 @@ def _left_combat(frame: np.ndarray | None) -> bool:
     """True se a tela ja saiu de combate para mapa, baralho ou modal."""
     if frame is None or frame.size == 0 or frame.shape[0] < 720 or frame.shape[1] < 1280:
         return False
-    return signature(frame).verdict in (Verdict.MAP, Verdict.DIALOG, Verdict.DECK)
+    gone = (Verdict.MAP, Verdict.DIALOG, Verdict.DECK, Verdict.TRANSITION)
+    return signature(frame).verdict in gone
 
 
 def _wait_for_hand() -> tuple[np.ndarray, CardSlots]:

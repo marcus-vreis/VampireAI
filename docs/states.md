@@ -52,6 +52,7 @@ VLM inventava um estado para eles.
 | `game_over` | tela de derrota | CV → VLM (subgrupo outros) |
 | `deck` | tela "Baralho", o deck inteiro | CV: painel ardósia intermediário |
 | `notice` | painel de aviso: só texto e um botão | CV → VLM (subgrupo diálogo) |
+| `transition` | animação entre telas: HUD sem mão, sem botão e sem painel | CV (ADR-107) |
 
 ## Tratamento por estado
 

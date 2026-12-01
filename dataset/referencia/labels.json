@@ -32,7 +32,9 @@
     "20261122T144245137_map_cerca_ao_norte.png": "map",
     "20261122T151812829_cursor_tomo_leve.png": "combat",
     "20261122T151816621_cursor_otto_texto_magenta.png": "combat",
-    "20261122T151843030_carta_unica_abaixada.png": "combat"
+    "20261122T151843030_carta_unica_abaixada.png": "combat",
+    "20261122T152134569_transicao_bau_abrindo.png": "transition",
+    "20261122T151943524_transicao_sem_mao.png": "transition"
   },
   "_nomes_enganosos": [
     "Vários nomes de arquivo carregam o estado que o AGENTE ACHOU na época, e",

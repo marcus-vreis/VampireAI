@@ -38,6 +38,7 @@ class GameState(str, Enum):
     GAME_OVER = "game_over"
     DECK = "deck"  # tela "Baralho": o deck inteiro, aberto pelo jogador
     NOTICE = "notice"  # painel de aviso/confirmação: só texto e um botão
+    TRANSITION = "transition"  # animação entre telas: nada a decidir, só esperar
 
 
 class NotTheGameError(RuntimeError):
@@ -109,6 +110,8 @@ def detect_state(frame_path: str) -> GameState:
         return GameState.MAP
     if sig.verdict is Verdict.DECK:
         return GameState.DECK
+    if sig.verdict is Verdict.TRANSITION:
+        return GameState.TRANSITION
     if sig.verdict is Verdict.DIALOG:
         return _ask_state(frame_path, "detect_dialog.txt", _DIALOG_STATES)
     return _ask_state(frame_path, "detect_other.txt", _OTHER_STATES)

@@ -60,6 +60,11 @@ _CHEST_BUTTON_PRESENT = 0.50
 # Tela de Game Over mantém o HUD visível mas exibe o botão azul "Pronto" no
 # centro inferior (0.601 contra <= 0.05 em combate/mapa).
 _GAME_OVER_BUTTON_PRESENT = 0.40
+# Painel que só o HUD denuncia ("Inserir joia", sem botão vermelho): slate
+# 0.0997 no frame rotulado e 0.096 ao vivo. HUD sem mão e SEM painel é transição
+# (baú abrindo, cena antes de a mão entrar): 0.010-0.030 em 6 frames conferidos
+# no olho, e combate comum fica em 0.017-0.052. Ver ADR-107.
+_SLATE_PANEL = 0.07
 
 
 class Verdict(str, Enum):
@@ -69,6 +74,7 @@ class Verdict(str, Enum):
     COMBAT = "combat"
     DECK = "deck"  # tela "Baralho", o deck inteiro
     DIALOG = "dialog"  # level_up / chest / chest_card_target / boss_chest
+    TRANSITION = "transition"  # HUD sem mão nem painel: animação entre telas
     UNKNOWN = "unknown"  # delega ao VLM
     NOT_GAME = "not_game"  # a captura não pegou o jogo
 
@@ -186,7 +192,9 @@ def _verdict(
         # HUD sem placas de turno e sem mão: tela de escolha por cima da run. Era
         # combate, e "Inserir joia" com UMA carta virava laço de baú (ADR-101).
         # Placas presentes em 12 de 13 combates rotulados; o 13º já sai como mapa.
-        return Verdict.DIALOG
+        # Sem painel nenhum não há o que escolher: perguntar ao VLM "qual painel?"
+        # rendia level_up, shop e boss_chest pra uma animação (ADR-107).
+        return Verdict.DIALOG if slate >= _SLATE_PANEL else Verdict.TRANSITION
     if not hud and parchment < 0.1 and slate < 0.1:
         return Verdict.NOT_GAME
     return Verdict.UNKNOWN
