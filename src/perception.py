@@ -38,6 +38,7 @@ from src.vision.cards import (
     detect_card_slots,
     detect_choice_slots,
 )
+from src.vision.cost import read_cost
 from src.vision.digits import GlyphBook
 from src.vision.hud import HEART_BOX, ORB_BOX, heart_rows, orb_glyphs, read_hp, read_mana
 from src.vision.screen import Verdict, signature
@@ -316,7 +317,7 @@ def scan_combat_hand(db: CardDB | None = None, book: GlyphBook | None = None) ->
         positions.append(selected.x)
         crop = _crop_card(frame, selected)
         hashes.append(perceptual_hash(crop))
-        cards.append(_read_with_retry(crop, db))
+        cards.append(_with_cv_cost(_read_with_retry(crop, db), frame, selected))
         logger.info("scan {}: {} (mana={})", len(cards), cards[-1].nome, cards[-1].mana)
         frame, selected = _tap_and_wait(final_x)
 
@@ -330,6 +331,19 @@ def scan_combat_hand(db: CardDB | None = None, book: GlyphBook | None = None) ->
         mana=mana,
         hp=hp,
     )
+
+
+def _with_cv_cost(card: CardScanFrame, frame: np.ndarray, circle: CostCircle) -> CardScanFrame:
+    """Troca o custo do modelo pelo que a CV lê no círculo, quando ela lê.
+
+    Vale também pra carta vinda do cache: o `CardDB` guarda o custo da primeira
+    leitura do modelo, e ele acumulou custos contraditórios pro mesmo nome (ADR-108).
+    """
+    cost = read_cost(frame, circle)
+    if cost is None or cost == card.mana:
+        return card
+    logger.info("custo de '{}': CV leu {}, modelo dizia {}", card.nome, cost, card.mana)
+    return card.model_copy(update={"mana": cost})
 
 
 def read_hud(book: GlyphBook | None = None) -> tuple[int | None, tuple[int, int] | None]:

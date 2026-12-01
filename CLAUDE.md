@@ -38,6 +38,7 @@ pare: isso é bug de arquitetura, não prompt mal escrito.
   - `minimap.py` — posição, direção, BFS de navegação
   - `icons.py` — ícones do minimapa por template matching
   - `hud.py` — mana e HP do HUD
+  - `cost.py` — custo da carta levantada, por exemplares do algarismo
   - `digits.py` — livro glifo→algarismo, aprendido em runtime
   - `regions.py` — regiões em fração do client area
   - `debug.py` — anota um frame com tudo que a CV vê
