@@ -21,6 +21,7 @@ Dois fatos do jogo moldam o detector:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from statistics import median
 
 import cv2
 import numpy as np
@@ -47,10 +48,31 @@ _MIN_ASPECT, _MAX_ASPECT = 0.72, 1.38
 _MIN_FILL = 0.36
 _MIN_BRIGHT_CORE = 0.12
 _BRIGHT_V = 190
+# Azul do círculo de custo vs. azul-claro de cristal e da carta Armadura. Matiz
+# mediano dos pixels da máscara, medido em 2026-11-30 em 1.249 candidatos da
+# mão (run 12 + dataset/): círculo real em 108-121 (azul) e 143-174 (magenta);
+# os 27 com 101-105 eram todos falsos (cristal caindo, arte da Armadura).
+_MIN_CIRCLE_HUE = 107
 _DEDUP_X = 26
 
-# A carta selecionada é ~1.4x o círculo normal. Fica no meio das duas escalas.
-_SELECTED_SIDE_RATIO = 1.25
+# A carta selecionada SOBE. Medido em 2026-11-22 nos 170 frames com cursor (run
+# 12 + dataset/): o círculo verdadeiro fica 44-130px acima da mediana dos outros
+# (44-59 só quando é a da ponta esquerda, que o leque inclina pra baixo); os
+# falsos ficam de 24px acima (cristal azul caindo) a 148px abaixo. 30 separa.
+_SELECTED_RAISED_PX = 30
+# O círculo levantado às vezes sai com preenchimento 0.29-0.36, abaixo de
+# _MIN_FILL: 17 de 18 candidatos assim E levantados eram o cursor verdadeiro,
+# contra 201 candidatos assim na altura da mão, quase todos ruído. Por isso o
+# corte mais frouxo só vale pro levantado, e só quando o normal não achou nada.
+_RAISED_MIN_FILL = 0.28
+# Carta de arte magenta (Tomo Leve) gruda no lado direito do círculo pulsando em
+# magenta e o corta: sai 23x35, aspecto 0.66.
+_RAISED_MIN_ASPECT = 0.60
+# Faixa do círculo levantado pego pelo corte frouxo: 21-31 x 26-35 em 37 casos
+# conferidos no olho. Os falsos com mão presente eram cristais (19-20px de
+# largura) ou lascas altas (37-45px).
+_RAISED_MIN_W = 21
+_RAISED_MAX_H = 36
 
 # Vao que denuncia um circulo tapado pela carta levantada. Medido nos 14 frames
 # de combate do dataset/: 310-345px nos quatro casos de oclusao, contra no
@@ -173,18 +195,32 @@ def _bright_core_ratio(hsv: np.ndarray, x: int, y: int, w: int, h: int) -> float
     return float((core[..., 2] > _BRIGHT_V).mean())
 
 
-def _candidates(hsv_box: np.ndarray, ox: int, oy: int) -> list[CostCircle]:
+def _median_hue(hsv_patch: np.ndarray) -> float:
+    """Matiz mediano dos pixels que a máscara de círculo pega no recorte."""
+    hit = _mask(hsv_patch) > 0
+    return float(np.median(hsv_patch[..., 0][hit])) if hit.any() else 0.0
+
+
+def _candidates(
+    hsv_box: np.ndarray,
+    ox: int,
+    oy: int,
+    min_fill: float = _MIN_FILL,
+    min_aspect: float = _MIN_ASPECT,
+) -> list[CostCircle]:
     n, _, stats, _ = cv2.connectedComponentsWithStats(_mask(hsv_box), 8)
     found: list[CostCircle] = []
     for i in range(1, n):
         x, y, w, h, area = (int(v) for v in stats[i])
         if not (_MIN_SIDE <= w <= _MAX_SIDE and _MIN_SIDE <= h <= _MAX_SIDE):
             continue
-        if not (_MIN_ASPECT <= w / h <= _MAX_ASPECT):
+        if not (min_aspect <= w / h <= _MAX_ASPECT):
             continue
-        if area < _MIN_FILL * w * h:
+        if area < min_fill * w * h:
             continue
         if _bright_core_ratio(hsv_box, x, y, w, h) < _MIN_BRIGHT_CORE:
+            continue
+        if _median_hue(hsv_box[y : y + h, x : x + w]) < _MIN_CIRCLE_HUE:
             continue
         found.append(CostCircle(x=x + ox, y=y + oy, w=w, h=h))
     found.sort(key=lambda c: c.x)
@@ -203,22 +239,63 @@ def _dedup(circles: list[CostCircle]) -> list[CostCircle]:
 
 
 def _selected_index(circles: list[CostCircle]) -> int | None:
-    """Índice do círculo destacado, ou None se nenhum se sobressai."""
+    """Índice do círculo da carta LEVANTADA, ou None se nenhuma está.
+
+    O critério era "o maior círculo", e o maior blob nem sempre é círculo: o
+    número magenta do texto ("418 de dano") e pedaços de título passavam nos
+    filtros com 40-46px e eram eleitos cursor (ADR-106). A carta selecionada
+    sobe; esses blobs ficam na altura da mão ou abaixo dela.
+    """
+    big = [i for i, c in enumerate(circles) if c.side >= _SELECTED_MIN_SIDE]
+    if not big:
+        return None
+    top = min(big, key=lambda i: circles[i].y)
+    others = [c.y for i, c in enumerate(circles) if i != top]
+    if others and circles[top].y > median(others) - _SELECTED_RAISED_PX:
+        return None
+    return top
+
+
+def _faint_raised(
+    hsv: np.ndarray, circles: list[CostCircle], ox: int, oy: int
+) -> CostCircle | None:
+    """Círculo levantado que o corte de preenchimento deixou de fora.
+
+    Sem mão na tela não há o que levantar: os cristais azuis que caem depois de
+    um golpe passavam no filtro frouxo em 22 de 26 falsos.
+    """
     if not circles:
         return None
-    sides = [c.side for c in circles]
-    biggest = max(range(len(sides)), key=lambda i: sides[i])
-    others = [s for i, s in enumerate(sides) if i != biggest]
-    if not others:
-        return biggest
-    if sides[biggest] < _SELECTED_SIDE_RATIO * (sum(others) / len(others)):
+    faint = [
+        c
+        for c in _candidates(hsv, ox, oy, min_fill=_RAISED_MIN_FILL, min_aspect=_RAISED_MIN_ASPECT)
+        if c.side >= _SELECTED_MIN_SIDE
+        and c.w >= _RAISED_MIN_W
+        and c.h <= _RAISED_MAX_H
+        and all(abs(c.x - o.x) >= _DEDUP_X for o in circles)
+    ]
+    if not faint:
         return None
-    return biggest
+    best = min(faint, key=lambda c: c.y)
+    others = [c.y for c in circles]
+    if others and best.y > median(others) - _SELECTED_RAISED_PX:
+        return None
+    return best
 
 
 def detect_card_slots(frame: np.ndarray) -> CardSlots:
     """Localiza os círculos de custo e o cursor na MÃO de combate."""
-    return _slots(frame, _HAND_BOX, _selected_index)
+    x0, y0, x1, y1 = _HAND_BOX
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)[y0:y1, x0:x1]
+    circles = _dedup(_candidates(hsv, x0, y0))
+    selected = _selected_index(circles)
+    if selected is not None:
+        return CardSlots(circles=circles, selected_idx=selected)
+    faint = _faint_raised(hsv, circles, x0, y0)
+    if faint is None:
+        return CardSlots(circles=circles, selected_idx=None)
+    merged = sorted([*circles, faint], key=lambda c: c.x)
+    return CardSlots(circles=merged, selected_idx=merged.index(faint))
 
 
 def detect_choice_slots(frame: np.ndarray) -> CardSlots:
@@ -263,13 +340,6 @@ def _gem_choice_circles(gray: np.ndarray) -> list[CostCircle]:
         top_y = ty0 + int(np.argmax(strip > _CARD_EDGE_BRIGHT)) if has_edge else _GEM_DEFAULT_TOP_Y
         out.append(CostCircle(x=ax, y=top_y, w=_NORMAL_CARD_SIDE, h=_NORMAL_CARD_SIDE))
     return out
-
-
-def _slots(frame: np.ndarray, box: tuple[int, int, int, int], pick) -> CardSlots:
-    x0, y0, x1, y1 = box
-    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)[y0:y1, x0:x1]
-    circles = _dedup(_candidates(hsv, x0, y0))
-    return CardSlots(circles=circles, selected_idx=pick(circles))
 
 
 def _highest_index(circles: list[CostCircle]) -> int | None:

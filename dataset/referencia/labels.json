@@ -29,7 +29,10 @@
     "20261122T083808959_map_seta_norte_saida_andar.png": "map",
     "20261122T135921230_joia_uma_carta.png": "chest_card_target",
     "20261122T140345579_map_andar2_inimigo_a_oeste.png": "map",
-    "20261122T144245137_map_cerca_ao_norte.png": "map"
+    "20261122T144245137_map_cerca_ao_norte.png": "map",
+    "20261122T151812829_cursor_tomo_leve.png": "combat",
+    "20261122T151816621_cursor_otto_texto_magenta.png": "combat",
+    "20261122T151843030_carta_unica_abaixada.png": "combat"
   },
   "_nomes_enganosos": [
     "Vários nomes de arquivo carregam o estado que o AGENTE ACHOU na época, e",

@@ -61,6 +61,27 @@ def test_localiza_cursor_em_combate(name: str, cursor: int):
     assert slots.selected.side >= 29
 
 
+@pytest.mark.parametrize(
+    ("nome", "x", "y"),
+    [
+        # Otto levantado; o "418" magenta do texto dele virava um blob 41x31
+        # abaixo da mão, maior que o círculo real, e era eleito cursor.
+        ("20261122T151816621_cursor_otto_texto_magenta.png", 587, 387),
+        # Tomo Leve levantado; um blob 42x31 da Armadura, à esquerda, era eleito.
+        ("20261122T151812829_cursor_tomo_leve.png", 695, 387),
+        # Magicatalisador levantada com o círculo a 32% de preenchimento (corte
+        # 36%): ficava de fora, e a Varinha abaixada, sozinha, virava cursor.
+        ("20261122T151843030_carta_unica_abaixada.png", 470, 401),
+    ],
+)
+def test_cursor_e_a_carta_levantada_nao_o_maior_blob(nome: str, x: int, y: int):
+    """Run 12 de 2026-11-22: 10 de 23 posicionamentos falharam porque o recorte
+    saía da carta errada, e o cache aprendia nomes errados com ele (ADR-106)."""
+    selected = detect_card_slots(load(nome)).selected
+    assert selected is not None
+    assert abs(selected.x - x) <= 6 and abs(selected.y - y) <= 6, selected
+
+
 def test_sem_cartas_no_mapa():
     assert detect_card_slots(load("20260802T154240385_combat_initial.png")).visible_total == 0
 
