@@ -1941,3 +1941,42 @@ acerta; aqui ensinaria errado.
 - A Gatti Amari tem um símbolo no lugar do algarismo e sai None.
 **Limites:** só há exemplares de 0, 1, 2 e 3 (67 ao todo); custo 4+ sai None e
 fica com o modelo. Só a carta levantada é lida. Não validado ao vivo.
+
+## ADR-109: Carta da mão reconhecida pela arte desinclinada, não pelo dHash (2026-11-30)
+**Data:** 2026-11-30
+**Contexto:** na run 12 a leitura de carta foi a maior fatia do tempo de modelo:
+51 chamadas `CardScanFrame`, 79s de 187s (a decisão de combate foram 27 chamadas,
+29s). O cache deveria evitar isso. Rotulando no olho os 179 recortes de carta
+levantada da run (12 cartas distintas), o dHash do recorte inteiro com limiar 60
+pede 36 leituras e acerta a carta ERRADA 3 vezes (Magicatalisador e Espinafre
+casando com Duplicador, todas amarelas). A mesma carta fica a até 139 bits de si
+mesma, de 256; o pior par de cartas diferentes fica a 53.
+**Causa medida:** a inclinação do leque. Por Hough nas bordas da carta, o ângulo
+vai de +15 graus (círculo em x=270) a -15 (x=800), quase linear em x
+(-0.0579 grau/px, zero em x=543, resíduo p95 3.5 graus). A distância do dHash
+cresce com a diferença de x: Varinha Mágica em x=277 contra x=805, 119-128 bits.
+O limiar de 60 da ADR do `CardDB` foi medido só com deslocamento de 1-3px.
+**Tentativas que não bastaram** (leituras/acertos errados nos 179 recortes):
+dHash 8x8, dHash só do topo ou só da arte, histograma de cor: nenhum separa.
+Desinclinar e manter o dHash: 25/0 no melhor limiar, ainda o dobro do ideal.
+**Decisão:** `src/vision/cardface.py` desinclina a carta pelo ângulo medido nas
+bordas (ajuste linear em x como reserva), recorta só a arte (sem círculo de
+custo, nome e texto) e compara por correlação normalizada com folga de 8px, nos
+dois sentidos. `CardDB` ganha `lookup_face`/`remember_face`; a travessia e o
+`_identify` do seek passam o patch a `read_card`. O dHash continua valendo para
+as telas de escolha (carta em pé, outra escala) e para o `seek_card` casar a
+carta com a posição da mão (mesmo slot, mesma inclinação).
+**Medições (179 recortes, 12 cartas):**
+- Mesma carta: 5% dos pares abaixo de 0.93. Cartas diferentes: máximo 0.38.
+  Limiar 0.70.
+- Simulação da run pelo `CardDB` real, cache vazio: 13 leituras, 0 acertos
+  errados (eram 36 e 3). A 13a é o Osso, que aparece com dois desenhos.
+- Custo: `face_patch` 3.9ms, `lookup_face` 4.7ms com 13 artes.
+- Os frames de agosto do `tests/test_seek.py` (outra sessão) passam com o cache
+  por arte.
+**Formato do cache:** `notes/cards.json` passa a ser `{"hashes": ..., "faces":
+[...]}`, com o patch em PNG base64. O formato antigo (só hashes) ainda carrega.
+**Limites:** só a carta LEVANTADA (o recorte usa a escala fixa dela). Uma só
+run como gabarito. Carta com custo ilegível continua fora do cache
+(`_worth_caching`): a Gatti Amari, que tem símbolo no lugar do custo, é relida
+pelo modelo toda vez. Não validado ao vivo.

@@ -341,8 +341,12 @@ esbarra num portão de grade. Mecânica a confirmar.
 
 - **Cursor da mão (`src/vision/cards.py`, ADR-106):** o cursor é a carta levantada, não o maior blob. Recorte errado envenenava o `CardDB` e derrubava 43% dos posicionamentos. Cache antigo em backup. Candidato com matiz < 107 (cristal, arte da Armadura) é descartado. Validação ao vivo pendente.
 - **Transição (`src/vision/screen.py`, `src/states.py`, ADR-107):** HUD sem mão e sem painel não vai mais ao VLM como diálogo; o agente espera. Eram as telas `shop` no meio do combate. Validação ao vivo pendente.
+- **Cache de carta pela arte (`src/vision/cardface.py`, `src/carddb.py`, ADR-109):** a carta levantada é desinclinada e reconhecida pela arte. Offline, na run 12: 13 leituras do modelo para 12 cartas e 0 confusões (o dHash pedia 36 e confundia 3). Validação ao vivo pendente.
 
 **Pendências (2026-11-30):**
+- Validar ao vivo a ADR-109 (cache por arte) e contar as chamadas `CardScanFrame` da run.
+- Correção do orçamento abaixo: das 89 chamadas sem imagem no log, 51 eram leitura de carta (79s; o log não marca a imagem quando ela vai em memória) e só 27 eram decisão de combate (29s). Planejar o turno numa chamada economizaria pouco.
+- Gatti Amari fica fora do cache por ter custo ilegível (`_worth_caching`) e é relida toda vez, duas chamadas por travessia. Com o custo vindo da CV (ADR-108), dá para guardar a identidade sem o custo.
 - Validar ao vivo as ADR-106 e ADR-107 (jogo fechado nesta sessão).
 - Validar ao vivo a ADR-108 (custo por CV): offline, 144 de 173 lidos e 0
   errados; só há exemplares de 0 a 3, custo 4+ continua vindo do modelo.
@@ -355,7 +359,7 @@ esbarra num portão de grade. Mecânica a confirmar.
 - A Gatti Amari tem um símbolo no lugar do custo, não um algarismo; o VLM leu
   9, 5, 1, 0 e `None`, e a CV devolve None. Falta saber o que o símbolo significa no jogo.
 
-**Testes:** 376 passando.
+**Testes:** 388 passando.
 
 
 ## Próximo
