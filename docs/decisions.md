@@ -1854,3 +1854,90 @@ que o jogo recuse; a próxima travessia a traz de volta.
 **Resultado ao vivo (80 passos):** 0 turnos encerrados por custo desconhecido
 (eram 2), 13 cartas jogadas (eram 9). O último recurso disparou 1 vez e o turno
 seguiu normalmente. Não deu para ver se o jogo aceitou essa carta específica.
+
+## ADR-106: O cursor é a carta levantada, não o maior círculo (2026-11-22)
+**Data:** 2026-11-22
+**Contexto:** na run 12, 10 de 23 posicionamentos falharam. O `seek_card`
+caminhava pela mão vendo cartas que "não estavam na mão conhecida" e desistia.
+A causa não era o seek: `_selected_index` elegia o MAIOR blob que passasse nos
+filtros de círculo, e o maior blob muitas vezes não era círculo. O número
+magenta do texto da carta ("418 de dano", 41x31) e pedaços de título (42x31)
+ganhavam do círculo verdadeiro (33-36). O recorte saía do texto ou da carta
+vizinha, e o `CardDB` aprendia esse recorte com o nome que o VLM lesse: o hash
+da Tomo Leve ficou salvo como "Rastreantes" (distância 0), e o cache acumulava
+custos contraditórios para o mesmo nome (ADR-105). Com o cache errado, a
+travessia lia uma mão que não era a da tela, e o seek não tinha como acertar.
+**Decisão:** o cursor é o círculo mais ALTO entre os de lado >= 28px, desde que
+fique pelo menos 30px acima da mediana dos outros. Se nenhum passar, um
+fallback aceita um candidato levantado com preenchimento >= 0.28 e aspecto
+>= 0.60, só quando há mão na tela e só na faixa 21-36px. Esse corte frouxo é
+para o círculo que pulsa em magenta e gruda na arte de mesma cor (Tomo Leve:
+23x35). O cache antigo foi renomeado para
+`notes/cards.json.envenenado-20261122.bak` e recomeça vazio, porque não há como
+separar entradas boas de ruins sem os recortes.
+**Medidas (418 frames: run 12 + `dataset/`):** o círculo verdadeiro fica 44-130px
+acima da mediana; os falsos, de 24px acima (cristal caindo) a 148px abaixo. A
+regra nova diverge da antiga em 61 frames, todos conferidos no olho:
+- em 47, acha a carta levantada onde a antiga recortava lixo ou não achava nada;
+- em 14, devolve None onde a antiga elegia um blob falso.
+Nenhuma regressão.
+**Consequência aceita:** uma carta sozinha e abaixada (círculo de 22px) não é
+mais "selecionada". O `_enter_hand` levanta a carta antes de ler.
+**Adendo (2026-11-30), cor do círculo:** com a mão vazia, um cristal azul caindo
+ainda passava como "único círculo, logo cursor" (7 dos 62 recortes distintos da
+run 12). O matiz mediano separa sem sobreposição: círculo real em 108-121 (azul)
+e 143-174 (magenta); os 27 candidatos com 101-105 eram todos falsos, cristais e
+o azul-claro da arte da Armadura, que era o blob 42x31 eleito cursor. Candidato
+com matiz < 107 é descartado em `_candidates`. Refeita a comparação: 71 frames
+divergem da regra antiga, 0 regressões.
+
+## ADR-107: HUD sem mão e sem painel é transição, não diálogo (2026-11-30)
+**Data:** 2026-11-30
+**Contexto:** a ADR-101 mandou "HUD sem placas de turno e sem mão" para o
+subgrupo diálogo, para pegar a tela "Inserir joia". O mesmo ramo pega toda
+animação entre telas: baú abrindo, cena de combate antes de a mão entrar. Nas
+runs 10-12, 29 de 46 vereditos `dialog` tinham slate < 0.03. Nos 8 últimos da
+run 12, conferidos no olho, 6 eram transição. O prompt `detect_dialog` pergunta
+"qual painel?" e não tem saída para "nenhum", então o VLM respondeu level_up,
+shop, boss_chest e notice para animações, a ~3s por chamada, e o agente apertou
+cancel e confirm em cima delas. As "telas `shop` no meio do combate" eram isso.
+**Decisão:** é pergunta de pixel, não de modelo (ADR-022). O ramo só vira
+`dialog` com painel visível (slate >= 0.07); sem painel é `Verdict.TRANSITION`,
+que vira `GameState.TRANSITION`. O handler não aperta nada. Se a tela parar de
+mudar, o antitravamento empurra X depois de 2 repetições, que é o que um aviso
+sem painel reconhecível pediria.
+**Medidas:** "Inserir joia" mede slate 0.0997 no frame rotulado e 0.096 ao vivo;
+as 6 transições, 0.010-0.030; combate comum, 0.017-0.052. Nenhum frame rotulado
+de `dataset/` mudou de veredito além dos 2 de transição adicionados.
+**Limite conhecido:** só há um painel positivo medido (n=1 rotulado, 1 ao vivo).
+Um aviso com painel pequeno pode cair em transição e esperar 2 passos pelo
+antitravamento em vez de ser confirmado na hora.
+**Não validado ao vivo.**
+
+## ADR-108: Custo da carta lido do círculo por exemplares, não pelo modelo (2026-11-30)
+**Data:** 2026-11-30
+**Contexto:** as "jogadas ilegais" (2-3 por run) eram custo errado, não decisão
+ruim: Varinha Mágica (custo 0) e Gatti Amari chegaram ao validador com custo 9.
+Com o recorte já corrigido (ADR-106), o VLM leu o custo de 51 cartas duas vezes
+cada: 77 certas de 102 (75%), 7 erradas, 18 `None`, e 18 cartas com as duas
+leituras diferentes. O `CardDB` congela a primeira leitura. `read_costs`
+(ADR-105) falhou porque usa o livro de glifos do HUD, que é outro desenho.
+**Decisão:** `src/vision/cost.py` segmenta o algarismo pela COR (branco no
+círculo azul, amarelo no pulso magenta), normaliza pra 16x16 e compara com
+exemplares versionados em `src/vision/templates/cost_digits.json`, rotulados
+olhando os recortes. A mais de 30 bits do exemplar mais próximo, devolve None.
+A travessia troca o custo do modelo pelo da CV quando ela lê (`_with_cv_cost`),
+inclusive em carta vinda do cache.
+**Por que exemplares fixos e não aprendizado em runtime:** o professor seria o
+VLM, que erra 1 em 4. O `GlyphBook` do HUD aprende com ele porque lá o modelo
+acerta; aqui ensinaria errado.
+**Medidas:**
+- 173 círculos da run 12, deixando de fora todos os da mesma carta: 144 aceitos
+  (83%), 0 errados. Com limiar 40 entra o primeiro erro.
+- Algarismo sem exemplar: o único "3" ficou a 38 e 47 bits de um "0" e foi
+  recusado. A margem é curta (8 bits).
+- 10 círculos de agosto/setembro em `dataset/`, fora do gabarito: 7 lidos, todos
+  certos; 3 recusados, depois acrescentados como exemplares.
+- A Gatti Amari tem um símbolo no lugar do algarismo e sai None.
+**Limites:** só há exemplares de 0, 1, 2 e 3 (67 ao todo); custo 4+ sai None e
+fica com o modelo. Só a carta levantada é lida. Não validado ao vivo.

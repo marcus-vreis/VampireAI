@@ -339,11 +339,23 @@ esbarra num portão de grade. Mecânica a confirmar.
   antes de encerrar o turno. Ao vivo: 0 turnos encerrados por custo
   desconhecido (eram 2), 13 cartas jogadas em 80 passos (eram 9).
 
-**Pendências vistas:** posicionamento falhou em 10 de 23 jogadas na última run
-(43%, era 36%); jogadas ilegais (2-3 por run); algumas telas classificadas como
-`shop` no meio do combate (não investigado).
+- **Cursor da mão (`src/vision/cards.py`, ADR-106):** o cursor é a carta levantada, não o maior blob. Recorte errado envenenava o `CardDB` e derrubava 43% dos posicionamentos. Cache antigo em backup. Candidato com matiz < 107 (cristal, arte da Armadura) é descartado. Validação ao vivo pendente.
+- **Transição (`src/vision/screen.py`, `src/states.py`, ADR-107):** HUD sem mão e sem painel não vai mais ao VLM como diálogo; o agente espera. Eram as telas `shop` no meio do combate. Validação ao vivo pendente.
 
-**Testes:** 353 passando.
+**Pendências (2026-11-30):**
+- Validar ao vivo as ADR-106 e ADR-107 (jogo fechado nesta sessão).
+- Validar ao vivo a ADR-108 (custo por CV): offline, 144 de 173 lidos e 0
+  errados; só há exemplares de 0 a 3, custo 4+ continua vindo do modelo.
+- **Orçamento de tempo da run 12 (375s):** modelo 187s (50%: 89 chamadas de
+  texto, 24 com imagem); toques de controle ~90s (24%), dos quais ~60s são a
+  pausa fixa de 0.25s depois de cada toque. Em 214 de 280 toques de d-pad o
+  cursor já tinha andado na primeira captura: a pausa esconde a latência real.
+  Experimento pendente (precisa do jogo): pausa zero na travessia, esperando
+  duas capturas iguais.
+- A Gatti Amari tem um símbolo no lugar do custo, não um algarismo; o VLM leu
+  9, 5, 1, 0 e `None`, e a CV devolve None. Falta saber o que o símbolo significa no jogo.
+
+**Testes:** 376 passando.
 
 
 ## Próximo
