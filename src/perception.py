@@ -31,6 +31,7 @@ from src.config import PATHS
 from src.llm import ask_vlm
 from src.schemas import CardScanFrame, ChestState, LevelUpState, ShopState
 from src.states import GameState, detect_state
+from src.vision.cardface import face_patch
 from src.vision.cards import (
     CardSlots,
     CostCircle,
@@ -81,10 +82,17 @@ def _crop_card(frame: np.ndarray, circle: CostCircle) -> np.ndarray:
     return frame[max(0, y) : y + h, max(0, x) : x + w]
 
 
-def read_card(card_img: np.ndarray, db: CardDB | None = None) -> CardScanFrame:
-    """Identidade de uma carta. Consulta o cache antes de gastar uma chamada VLM."""
+def read_card(
+    card_img: np.ndarray, db: CardDB | None = None, face: np.ndarray | None = None
+) -> CardScanFrame:
+    """Identidade de uma carta. Consulta o cache antes de gastar uma chamada VLM.
+
+    `face` e o patch de `face_patch` da carta LEVANTADA na mao: com ele o cache e
+    consultado pela arte, que nao muda com a inclinacao do leque (ADR-109). Sem
+    ele (telas de escolha, carta em pe) vale o dHash do recorte.
+    """
     if db is not None:
-        hit = db.lookup(card_img)
+        hit = db.lookup(card_img) if face is None else db.lookup_face(face)
         if hit is not None:
             logger.debug("carta em cache: {}", hit.nome)
             return CardScanFrame(**vars(hit))
@@ -94,7 +102,10 @@ def read_card(card_img: np.ndarray, db: CardDB | None = None) -> CardScanFrame:
     assert isinstance(result, dict)
     card = CardScanFrame(**result)
     if db is not None and _worth_caching(card):
-        db.remember(card_img, CardRecord(**result))
+        if face is None:
+            db.remember(card_img, CardRecord(**result))
+        else:
+            db.remember_face(face, CardRecord(**result))
     return card
 
 
@@ -317,7 +328,8 @@ def scan_combat_hand(db: CardDB | None = None, book: GlyphBook | None = None) ->
         positions.append(selected.x)
         crop = _crop_card(frame, selected)
         hashes.append(perceptual_hash(crop))
-        cards.append(_with_cv_cost(_read_with_retry(crop, db), frame, selected))
+        face = face_patch(frame, selected)
+        cards.append(_with_cv_cost(_read_with_retry(crop, db, face), frame, selected))
         logger.info("scan {}: {} (mana={})", len(cards), cards[-1].nome, cards[-1].mana)
         frame, selected = _tap_and_wait(final_x)
 
@@ -360,7 +372,7 @@ def _identify(frame: np.ndarray, circle: CostCircle, db: CardDB) -> str | None:
     14 de 22 posicionamentos falharam. Ver ADR-096.
     """
     try:
-        return read_card(_crop_card(frame, circle), db).nome
+        return read_card(_crop_card(frame, circle), db, face_patch(frame, circle)).nome
     except (RuntimeError, ValueError) as e:
         logger.warning("Carta sob o cursor ilegível: {}", e)
         return None
@@ -520,15 +532,17 @@ def read_choices(frame: np.ndarray, db: CardDB | None = None) -> dict | None:
     }
 
 
-def _read_with_retry(crop: np.ndarray, db: CardDB | None) -> CardScanFrame:
+def _read_with_retry(
+    crop: np.ndarray, db: CardDB | None, face: np.ndarray | None = None
+) -> CardScanFrame:
     """Lê uma carta, repetindo uma vez se o custo sair ilegível.
 
     Custo desconhecido enfraquece a validação da jogada: `combat.validate` não
     consegue provar que a carta é cara demais, então ela passa. Uma segunda
     leitura é barata e recupera boa parte dos casos.
     """
-    card = read_card(crop, db)
-    return card if card.mana is not None else read_card(crop, db)
+    card = read_card(crop, db, face)
+    return card if card.mana is not None else read_card(crop, db, face)
 
 
 def _read_choice_card(

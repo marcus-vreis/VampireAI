@@ -11,7 +11,8 @@ import pytest
 from src import perception
 from src.carddb import CardDB, CardRecord, perceptual_hash
 from src.schemas import CardScanFrame
-from src.vision.cards import card_bbox, detect_card_slots
+from src.vision.cardface import face_patch
+from src.vision.cards import detect_card_slots
 
 _RAIZ = Path(__file__).resolve().parent.parent
 # Gabarito versionado. `frames/` é gitignored E rotacionado durante uma run,
@@ -37,16 +38,17 @@ def caminho(name: str) -> Path:
 
 @pytest.fixture
 def db(tmp_path):
-    """Cache preenchido com o recorte real de cada carta da sequência."""
+    """Cache preenchido com a arte real de cada carta da sequência.
+
+    A carta levantada na mão é reconhecida pela arte desde a ADR-109; o dHash do
+    recorte ficou só para as telas de escolha.
+    """
     base = CardDB(tmp_path / "cards.json")
     for name, nome in SEQUENCIA:
         frame = cv2.imread(str(caminho(name)))
         circle = detect_card_slots(frame).selected
-        x, y, w, h = card_bbox(circle)
-        base.remember(
-            frame[max(0, y) : y + h, max(0, x) : x + w],
-            CardRecord(nome=nome, mana=1, descricao=None, tipo="ataque"),
-        )
+        record = CardRecord(nome=nome, mana=1, descricao=None, tipo="ataque")
+        base.remember_face(face_patch(frame, circle), record)
     return base
 
 

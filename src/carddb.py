@@ -10,6 +10,7 @@ O hash é um dHash 16x16 sobre o recorte da carta: robusto ao pulso de destaque
 
 from __future__ import annotations
 
+import base64
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -17,6 +18,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 from loguru import logger
+
+from src.vision.cardface import MIN_SIMILARITY, face_similarity
 
 _HASH_SIDE = 16
 # Limiar medido em recortes reais, sobre 256 bits: a MESMA carta deslocada de 1 a
@@ -57,21 +60,41 @@ class CardDB:
     def __init__(self, path: Path) -> None:
         self.path = path
         self._entries: dict[str, CardRecord] = {}
+        self._faces: list[tuple[np.ndarray, CardRecord]] = []
         self._load()
 
     def _load(self) -> None:
         if not self.path.is_file():
             return
         raw = json.loads(self.path.read_text(encoding="utf-8"))
-        self._entries = {k: CardRecord(**v) for k, v in raw.items()}
-        logger.debug("CardDB carregada com {} cartas", len(self._entries))
+        # Formato anterior à ADR-109: o arquivo inteiro era a tabela de hashes.
+        hashes = raw["hashes"] if "faces" in raw else raw
+        self._entries = {k: CardRecord(**v) for k, v in hashes.items()}
+        self._faces = [(_decode_face(f["png"]), CardRecord(**f["card"])) for f in raw.get("faces", [])]
+        logger.debug("CardDB carregada: {} hashes, {} artes", len(self._entries), len(self._faces))
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        payload = {k: asdict(v) for k, v in self._entries.items()}
+        payload = {
+            "hashes": {k: asdict(v) for k, v in self._entries.items()},
+            "faces": [{"png": _encode_face(f), "card": asdict(r)} for f, r in self._faces],
+        }
         self.path.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
         )
+
+    def lookup_face(self, face: np.ndarray) -> CardRecord | None:
+        """Carta cuja arte casa com este patch de `face_patch`, ou None."""
+        best, best_s = None, MIN_SIMILARITY
+        for known, record in self._faces:
+            s = face_similarity(face, known)
+            if s >= best_s:
+                best, best_s = record, s
+        return best
+
+    def remember_face(self, face: np.ndarray, record: CardRecord) -> None:
+        self._faces.append((face, record))
+        self.save()
 
     def lookup(self, card_bgr: np.ndarray) -> CardRecord | None:
         """Carta já conhecida com este visual, ou None."""
@@ -90,4 +113,15 @@ class CardDB:
         self.save()
 
     def __len__(self) -> int:
-        return len(self._entries)
+        return len(self._entries) + len(self._faces)
+
+
+def _encode_face(face: np.ndarray) -> str:
+    ok, png = cv2.imencode(".png", face)
+    if not ok:
+        raise ValueError(f"patch de arte não codificável: shape={face.shape} dtype={face.dtype}")
+    return base64.b64encode(png.tobytes()).decode("ascii")
+
+
+def _decode_face(text: str) -> np.ndarray:
+    return cv2.imdecode(np.frombuffer(base64.b64decode(text), np.uint8), cv2.IMREAD_COLOR)

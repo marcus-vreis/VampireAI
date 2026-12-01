@@ -35,7 +35,11 @@
     "20261122T151843030_carta_unica_abaixada.png": "combat",
     "20261122T152134569_transicao_bau_abrindo.png": "transition",
     "20261122T151943524_transicao_sem_mao.png": "transition",
-    "20261122T151951718_custo_simbolo_gatti.png": "combat"
+    "20261122T151951718_custo_simbolo_gatti.png": "combat",
+    "20261122T151812339_face_duplicador_direita.png": "combat",
+    "20261122T151819518_face_varinha_esquerda.png": "combat",
+    "20261122T151921060_face_magicatalisador_direita.png": "combat",
+    "20261122T152029168_face_varinha_direita.png": "combat"
   },
   "_nomes_enganosos": [
     "Vários nomes de arquivo carregam o estado que o AGENTE ACHOU na época, e",

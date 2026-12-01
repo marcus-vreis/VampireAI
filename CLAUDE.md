@@ -39,6 +39,7 @@ pare: isso é bug de arquitetura, não prompt mal escrito.
   - `icons.py` — ícones do minimapa por template matching
   - `hud.py` — mana e HP do HUD
   - `cost.py` — custo da carta levantada, por exemplares do algarismo
+  - `cardface.py` — identidade da carta levantada pela arte desinclinada
   - `digits.py` — livro glifo→algarismo, aprendido em runtime
   - `regions.py` — regiões em fração do client area
   - `debug.py` — anota um frame com tudo que a CV vê
