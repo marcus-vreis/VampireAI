@@ -21,15 +21,18 @@ jobs:
           cache-dependency-path: pyproject.toml
       - name: Instala dependencias (pyproject.toml)
         run: python -m pip install -e ".[dev]"
+      # src/config.py consulta o monitor via mss na importacao; no runner Linux
+      # isso exige um display (X virtual). Nenhum teste captura tela de verdade.
+      - name: Instala Xvfb
+        run: sudo apt-get update && sudo apt-get install -y xvfb
       - name: Testes (sem jogo, sem GPU)
-        run: python -m pytest -o addopts="" -q -p no:cacheprovider
+        run: xvfb-run -a python -m pytest -o addopts="" -q -p no:cacheprovider
 
   # Informativo: o repo ainda tem achados de ruff anteriores a este workflow
   # (ver CLAUDE.md, secao Verificacao). Nao bloqueia ate ser limpo.
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,3 +40,4 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install "ruff>=0.5"
       - run: ruff check .
+        continue-on-error: true
