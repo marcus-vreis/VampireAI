@@ -361,6 +361,16 @@ esbarra num portão de grade. Mecânica a confirmar.
 
 **Testes:** 388 passando.
 
+### Sessão 2026-12-02 — limpeza de lint e testes
+- `ruff format` aplicado; SIM108 e UP035 corrigidos. Restam 7 UP042: trocar
+  `str, Enum` por `StrEnum` muda o `str()` dos enums de produto.
+- Testes novos para `schemas`, `llm.ask_vlm`, `window`, `hud.read_mana` e
+  `vision/debug`, sem jogo, GPU nem Ollama.
+- Achado não corrigido: `regions.MANA_ORB.to_px()` devolve topo 459 em vez dos
+  460 medidos (truncamento de float). Nenhum módulo importa `regions` hoje.
+
+**Testes:** 428 passando.
+
 
 ## Próximo
 
