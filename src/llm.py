@@ -133,11 +133,9 @@ def ask_vlm(
             content = resp.choices[0].message.content or ""
             elapsed = time.monotonic() - started
 
-            result: dict[str, Any] | str
-            if schema is not None:
-                result = _parse_structured(content, schema)
-            else:
-                result = content
+            result: dict[str, Any] | str = (
+                _parse_structured(content, schema) if schema is not None else content
+            )
 
             _log_call(
                 {
