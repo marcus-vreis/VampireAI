@@ -32,7 +32,10 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
-ignore = ["E501"]
+ignore = [
+    "E501",
+    "UP042",  # enums str+Enum mantidos: StrEnum mudaria o str() dos membros (decisao do Marcus)
+]
 
 [tool.ruff.format]
 quote-style = "double"

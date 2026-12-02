@@ -28,8 +28,6 @@ jobs:
       - name: Testes (sem jogo, sem GPU)
         run: xvfb-run -a python -m pytest -o addopts="" -q -p no:cacheprovider
 
-  # Informativo: o repo ainda tem achados de ruff anteriores a este workflow
-  # (ver CLAUDE.md, secao Verificacao). Nao bloqueia ate ser limpo.
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -40,4 +38,4 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install "ruff>=0.5"
       - run: ruff check .
-        continue-on-error: true
+      - run: ruff format --check .

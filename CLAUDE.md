@@ -85,14 +85,15 @@ pare: isso é bug de arquitetura, não prompt mal escrito.
 - `ruff check . && ruff format .` — lint + format
 
 ## Verificacao
-- Local: `.venv\Scripts\python.exe -m pytest -o addopts="" -q` (388 passando, ~14s;
+- Local: `.venv\Scripts\python.exe -m pytest -o addopts="" -q` (436 passando, ~13s;
   sem jogo, sem GPU, sem Ollama; `dataset/` versionado e suficiente).
   `-o addopts=""` mostra a contagem; o `-q` do pyproject a esconde.
 - CI: `.github/workflows/checks.yml` roda a mesma suite em Linux (com Xvfb, porque
-  `src/config.py` chama `mss` na importacao) e `ruff check .`.
-- `ruff check .` tem 9 achados antigos (UP042 em enums `str`+`Enum`, SIM108, UP035) e
-  `ruff format --check .` reformataria 17 arquivos: por isso o job `lint` e
-  informativo (nao bloqueia). Limpar e promover a bloqueante e decisao pendente.
+  `src/config.py` chama `mss` na importacao) e, no job `lint`, `ruff check .` e
+  `ruff format --check .`. Os dois jobs (`tests`, `lint`) sao bloqueantes.
+- Lint: `ruff check .` tem 0 achados e `ruff format --check .` 0 arquivos a formatar
+  (84 ja formatados). UP042 (enums `str`+`Enum`, 7 ocorrencias) esta ignorada em
+  `pyproject.toml` de proposito: migrar para `StrEnum` mudaria o `str()` dos membros.
 - Nao coberto: jogo aberto, captura real, gamepad/ViGEm, Ollama/GPU, Tesseract,
   `python -m src.agent`. Esses so se verificam jogando uma partida.
 
