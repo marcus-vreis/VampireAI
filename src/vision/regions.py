@@ -27,10 +27,10 @@ class Region:
         self, width: int = REFERENCE_W, height: int = REFERENCE_H
     ) -> tuple[int, int, int, int]:
         return (
-            int(self.left * width),
-            int(self.top * height),
-            int(self.right * width),
-            int(self.bottom * height),
+            round(self.left * width),
+            round(self.top * height),
+            round(self.right * width),
+            round(self.bottom * height),
         )
 
 
