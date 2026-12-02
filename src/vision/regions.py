@@ -23,7 +23,9 @@ class Region:
     right: float
     bottom: float
 
-    def to_px(self, width: int = REFERENCE_W, height: int = REFERENCE_H) -> tuple[int, int, int, int]:
+    def to_px(
+        self, width: int = REFERENCE_W, height: int = REFERENCE_H
+    ) -> tuple[int, int, int, int]:
         return (
             int(self.left * width),
             int(self.top * height),

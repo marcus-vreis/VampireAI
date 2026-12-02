@@ -19,6 +19,7 @@ _MAX_MANA = 9
 
 class CardScanFrame(BaseModel):
     """Saída do scan sequencial: 1 carta isolada (a 'em destaque') por frame."""
+
     nome: str
     mana: int | None = None
     descricao: str | None = None
@@ -53,6 +54,7 @@ def _snake(value: str) -> str:
 
 class CombatAction(BaseModel):
     """Próxima ação em combate. Modelo decide UMA carta por vez ou encerra turno."""
+
     acao: Literal["jogar_carta", "finalizar_turno"]
 
     @field_validator("acao", mode="before")
@@ -65,6 +67,7 @@ class CombatAction(BaseModel):
         repergunta — que custa ~2s e conta como jogada ilegal na métrica.
         """
         return _snake(value) if isinstance(value, str) else value
+
     indice_alvo: int | None = Field(
         default=None,
         description="Índice (0-based) da carta a jogar. Obrigatório se acao=jogar_carta.",
@@ -74,6 +77,7 @@ class CombatAction(BaseModel):
 
 class ChoiceAction(BaseModel):
     """Escolha em level_up / chest / bonus de carta. Navegação por índice."""
+
     indice_alvo: int = Field(description="Índice 0..N-1 da opção desejada")
     motivo: str
 

@@ -98,9 +98,7 @@ class StallDetector:
 
 def _signature(frame: np.ndarray) -> np.ndarray:
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    small = cv2.resize(
-        gray, (_SIGNATURE_SIDE, _SIGNATURE_SIDE), interpolation=cv2.INTER_AREA
-    )
+    small = cv2.resize(gray, (_SIGNATURE_SIDE, _SIGNATURE_SIDE), interpolation=cv2.INTER_AREA)
     return small.astype(np.float32)
 
 

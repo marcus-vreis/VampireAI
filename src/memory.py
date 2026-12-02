@@ -74,7 +74,7 @@ class Memory:
                 section = "events"
                 continue
             if section == "summary" and line and not line.startswith("#"):
-                summary += (line + "\n")
+                summary += line + "\n"
             elif section == "events" and line.startswith("- "):
                 events.append(line[2:])
         return summary.strip(), events
@@ -94,7 +94,7 @@ class Memory:
         events.append(f"{prefix} | {event}")
         if len(events) > self.max_events:
             summary = self._collapse(summary, events)
-            events = events[-self.keep_recent:]
+            events = events[-self.keep_recent :]
         self._write(summary, events)
 
     def _collapse(self, prior_summary: str, events: list[str]) -> str:

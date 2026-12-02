@@ -147,7 +147,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Roda o agente contra frames salvos.")
     parser.add_argument("--frames", default="frames", help="Pasta com os PNGs.")
     parser.add_argument(
-        "--offline", action="store_true",
+        "--offline",
+        action="store_true",
         help="Bloqueia toda chamada de modelo. Não consome GPU.",
     )
     parser.add_argument("--limit", type=int, default=None)

@@ -25,6 +25,7 @@ _client: OpenAI | None = None
 class ModelUnavailableError(RuntimeError):
     """O servidor responde mas o modelo não roda. Repetir não adianta."""
 
+
 # Guardar a resposta é o que permite auditar acurácia depois. Antes só gravávamos
 # o tamanho, então "a leitura piorou" era impressão e não número.
 _LOG_TEXT_CHARS = 2000
@@ -213,7 +214,7 @@ def ask_vlm(
             )
 
         if attempt < LLM.max_retries:
-            sleep_s = LLM.backoff_base_s ** attempt
+            sleep_s = LLM.backoff_base_s**attempt
             time.sleep(sleep_s)
 
     raise RuntimeError(
@@ -229,9 +230,7 @@ def _looks_like_dead_runner(error: Exception) -> bool:
 def _runner_alive() -> bool:
     """Uma chamada de texto curta e barata. False se o modelo não carrega."""
     try:
-        probe = OpenAI(
-            base_url=LLM.base_url, api_key=LLM.api_key, timeout=_HEALTH_TIMEOUT_S
-        )
+        probe = OpenAI(base_url=LLM.base_url, api_key=LLM.api_key, timeout=_HEALTH_TIMEOUT_S)
         probe.chat.completions.create(
             model=LLM.text_model, messages=[{"role": "user", "content": "ok"}]
         )

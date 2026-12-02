@@ -70,7 +70,9 @@ class CardDB:
         # Formato anterior à ADR-109: o arquivo inteiro era a tabela de hashes.
         hashes = raw["hashes"] if "faces" in raw else raw
         self._entries = {k: CardRecord(**v) for k, v in hashes.items()}
-        self._faces = [(_decode_face(f["png"]), CardRecord(**f["card"])) for f in raw.get("faces", [])]
+        self._faces = [
+            (_decode_face(f["png"]), CardRecord(**f["card"])) for f in raw.get("faces", [])
+        ]
         logger.debug("CardDB carregada: {} hashes, {} artes", len(self._entries), len(self._faces))
 
     def save(self) -> None:
@@ -79,9 +81,7 @@ class CardDB:
             "hashes": {k: asdict(v) for k, v in self._entries.items()},
             "faces": [{"png": _encode_face(f), "card": asdict(r)} for f, r in self._faces],
         }
-        self.path.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        self.path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
     def lookup_face(self, face: np.ndarray) -> CardRecord | None:
         """Carta cuja arte casa com este patch de `face_patch`, ou None."""

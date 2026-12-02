@@ -66,10 +66,20 @@ def walk_back() -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Ações de alto nível via gamepad.")
-    parser.add_argument("--action", required=True, choices=[
-        "confirm", "cancel", "skip", "turn_left", "turn_right",
-        "walk_forward", "walk_back", "end_turn",
-    ])
+    parser.add_argument(
+        "--action",
+        required=True,
+        choices=[
+            "confirm",
+            "cancel",
+            "skip",
+            "turn_left",
+            "turn_right",
+            "walk_forward",
+            "walk_back",
+            "end_turn",
+        ],
+    )
     parser.add_argument("--countdown", type=int, default=3)
     args = parser.parse_args()
 

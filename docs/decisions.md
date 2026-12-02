@@ -1489,7 +1489,7 @@ seguido de "Sem cartas legíveis na mão — finalizando turno".
 selected = detect_card_slots(frame).selected
 for step in range(_MAX_HAND):
     if selected is None:
-        break          # desiste no passo 0
+        break  # desiste no passo 0
 ```
 
 No começo do turno **nenhuma carta está levantada** — o cursor fica fora do
