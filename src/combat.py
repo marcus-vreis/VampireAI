@@ -21,9 +21,7 @@ class Rejection:
     reason: str
 
 
-def validate(
-    index: int | None, hand: list[CardScanFrame], mana: int | None
-) -> Rejection | None:
+def validate(index: int | None, hand: list[CardScanFrame], mana: int | None) -> Rejection | None:
     """None se a jogada é legal; Rejection com o motivo em PT-BR se não é."""
     if index is None:
         return Rejection("nenhum índice de carta foi informado")
@@ -34,9 +32,7 @@ def validate(
         )
     cost = hand[index].mana
     if cost is not None and mana is not None and cost > mana:
-        return Rejection(
-            f"a carta '{hand[index].nome}' custa {cost} de mana e você só tem {mana}"
-        )
+        return Rejection(f"a carta '{hand[index].nome}' custa {cost} de mana e você só tem {mana}")
     return None
 
 

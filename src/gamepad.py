@@ -181,8 +181,15 @@ def _avisar_sem_foco() -> None:
 def _self_test(seconds: float = 1.0) -> None:
     """Aperta cada botão sequencialmente para validar mapeamento no jogo."""
     sequence: list[Button] = [
-        Button.DPAD_RIGHT, Button.DPAD_LEFT, Button.DPAD_UP, Button.DPAD_DOWN,
-        Button.TURN_RIGHT, Button.TURN_LEFT, Button.CONFIRM, Button.CANCEL, Button.SKIP,
+        Button.DPAD_RIGHT,
+        Button.DPAD_LEFT,
+        Button.DPAD_UP,
+        Button.DPAD_DOWN,
+        Button.TURN_RIGHT,
+        Button.TURN_LEFT,
+        Button.CONFIRM,
+        Button.CANCEL,
+        Button.SKIP,
     ]
     logger.info("Self-test do gamepad — foque a janela do jogo agora.")
     time.sleep(3)

@@ -96,7 +96,11 @@ def detect_state(frame_path: str) -> GameState:
     sig = signature(frame)
     logger.debug(
         "assinatura: verdict={} parch={} slate={} cartas={} hud={}",
-        sig.verdict.value, sig.parchment, sig.slate, sig.cards, sig.hud,
+        sig.verdict.value,
+        sig.parchment,
+        sig.slate,
+        sig.cards,
+        sig.hud,
     )
 
     if sig.verdict is Verdict.NOT_GAME:

@@ -170,6 +170,7 @@ def frames_to_keep() -> int:
     """
     return _env_int("FRAMES_KEEP", 400)
 
+
 # Regiões de UI vivem em `src/vision/regions.py`, medidas contra o client area que
 # `src/window.py` localiza. As que existiam aqui foram removidas na ADR-022: a
 # antiga `hand_area = (380, 460, 480, 260)` cobria menos da metade do leque e era

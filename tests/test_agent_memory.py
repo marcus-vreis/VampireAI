@@ -141,7 +141,7 @@ def test_bloco_mantem_jogadas_e_escolhas():
 
 
 def test_transicao_nao_informa_decisao():
-    """"transição -> combat" não ajuda a escolher carta."""
+    """ "transição -> combat" não ajuda a escolher carta."""
     from src.agent import _relevant
 
     assert _relevant(_linhas(("combat", "transição -> combat"))) == []

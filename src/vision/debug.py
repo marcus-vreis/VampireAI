@@ -41,7 +41,9 @@ def _draw_cards(vis: np.ndarray, frame: np.ndarray) -> None:
     for i, circle in enumerate(slots.circles):
         chosen = i == slots.selected_idx
         color = _YELLOW if chosen else _GREEN
-        cv2.rectangle(vis, (circle.x, circle.y), (circle.x + circle.w, circle.y + circle.h), color, 2)
+        cv2.rectangle(
+            vis, (circle.x, circle.y), (circle.x + circle.w, circle.y + circle.h), color, 2
+        )
         _label(vis, str(i), (circle.x, circle.y - 4), color)
         if chosen:
             x, y, w, h = card_bbox(circle)
@@ -56,7 +58,9 @@ def _draw_minimap(vis: np.ndarray, frame: np.ndarray) -> None:
     cv2.rectangle(vis, (x0, y0), (x1, y1), _CYAN, 1)
 
     overlay = vis[y0:y1, x0:x1]
-    overlay[minimap.walkable] = (0.55 * overlay[minimap.walkable] + np.array([0, 90, 0])).astype(np.uint8)
+    overlay[minimap.walkable] = (0.55 * overlay[minimap.walkable] + np.array([0, 90, 0])).astype(
+        np.uint8
+    )
 
     px, py = minimap.player
     cv2.circle(vis, (x0 + px, y0 + py), 5, _CYAN, -1)

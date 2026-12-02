@@ -98,7 +98,10 @@ def rodar(repeticoes: int) -> dict:
     gabarito = carregar_gabarito()
     expressaveis = opcoes_do_prompt()
     vazio = {"acertos": 0, "total": 0, "tempos": [], "erros": [], "just_ok": 0, "just_n": 0}
-    resultado: dict = {"cv": dict(vazio, erros=[], tempos=[]), "vlm": dict(vazio, erros=[], tempos=[])}
+    resultado: dict = {
+        "cv": dict(vazio, erros=[], tempos=[]),
+        "vlm": dict(vazio, erros=[], tempos=[]),
+    }
     for nome, esperado in gabarito.items():
         caminho = REFERENCIA / nome
         if not caminho.is_file():
@@ -120,9 +123,7 @@ def rodar(repeticoes: int) -> dict:
     return resultado
 
 
-def _pontuar(
-    acc: dict, nome: str, obtido: str, esperado: str, dt: float, justo: bool
-) -> None:
+def _pontuar(acc: dict, nome: str, obtido: str, esperado: str, dt: float, justo: bool) -> None:
     acc["total"] += 1
     acc["tempos"].append(dt)
     acertou = obtido == esperado
@@ -171,7 +172,9 @@ def relatorio(resultado: dict) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Compara CV e VLM na mesma pergunta.")
     parser.add_argument(
-        "--repeticoes", type=int, default=3,
+        "--repeticoes",
+        type=int,
+        default=3,
         help="Quantas vezes perguntar ao modelo por frame. A CV é determinística.",
     )
     args = parser.parse_args()

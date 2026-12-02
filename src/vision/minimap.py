@@ -86,7 +86,9 @@ def _arrow(hsv: np.ndarray) -> tuple[int, int, int, int, np.ndarray] | None:
         x, y, w, h, area = (int(v) for v in stats[i])
         if not (_ARROW_MIN_AREA < area < _ARROW_MAX_AREA):
             continue
-        if not (_ARROW_MIN_SIDE <= w <= _ARROW_MAX_SIDE and _ARROW_MIN_SIDE <= h <= _ARROW_MAX_SIDE):
+        if not (
+            _ARROW_MIN_SIDE <= w <= _ARROW_MAX_SIDE and _ARROW_MIN_SIDE <= h <= _ARROW_MAX_SIDE
+        ):
             continue
         return x, y, w, h, labels == i
     return None
@@ -434,13 +436,13 @@ def find_bonuses(mm: Minimap) -> list[tuple[int, int]]:
     if len(xs_edge) == 0:
         return []
 
-    total, _, stats, centroids = cv2.connectedComponentsWithStats(
-        tone & (near_floor * 255), 8
-    )
+    total, _, stats, centroids = cv2.connectedComponentsWithStats(tone & (near_floor * 255), 8)
     found: list[tuple[int, int]] = []
     for i in range(1, total):
         x, y, w, h, area = (int(v) for v in stats[i])
-        if not (_BONUS_MIN_SIDE <= w <= _BONUS_MAX_SIDE and _BONUS_MIN_SIDE <= h <= _BONUS_MAX_SIDE):
+        if not (
+            _BONUS_MIN_SIDE <= w <= _BONUS_MAX_SIDE and _BONUS_MIN_SIDE <= h <= _BONUS_MAX_SIDE
+        ):
             continue
         if area < _BONUS_MIN_AREA:
             continue
