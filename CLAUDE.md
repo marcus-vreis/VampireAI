@@ -84,6 +84,18 @@ pare: isso é bug de arquitetura, não prompt mal escrito.
 - `pytest -q` — roda testes
 - `ruff check . && ruff format .` — lint + format
 
+## Verificacao
+- Local: `.venv\Scripts\python.exe -m pytest -o addopts="" -q` (388 passando, ~14s;
+  sem jogo, sem GPU, sem Ollama; `dataset/` versionado e suficiente).
+  `-o addopts=""` mostra a contagem; o `-q` do pyproject a esconde.
+- CI: `.github/workflows/checks.yml` roda a mesma suite em Linux (com Xvfb, porque
+  `src/config.py` chama `mss` na importacao) e `ruff check .`.
+- `ruff check .` tem 9 achados antigos (UP042 em enums `str`+`Enum`, SIM108, UP035) e
+  `ruff format --check .` reformataria 17 arquivos: por isso o job `lint` e
+  informativo (nao bloqueia). Limpar e promover a bloqueante e decisao pendente.
+- Nao coberto: jogo aberto, captura real, gamepad/ViGEm, Ollama/GPU, Tesseract,
+  `python -m src.agent`. Esses so se verificam jogando uma partida.
+
 ## Convenções de código
 - Type hints em toda função pública
 - Funções <30 linhas; quebrar se passar
