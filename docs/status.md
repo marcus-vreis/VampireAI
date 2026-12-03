@@ -369,7 +369,7 @@ esbarra num portão de grade. Mecânica a confirmar.
 - Achado não corrigido: `regions.MANA_ORB.to_px()` devolve topo 459 em vez dos
   460 medidos (truncamento de float). Nenhum módulo importa `regions` hoje.
 
-**Testes:** 428 passando.
+**Testes:** 428 passando; 451 depois de `tests/test_handlers.py`.
 
 
 ## Próximo
@@ -408,12 +408,11 @@ esbarra num portão de grade. Mecânica a confirmar.
 7. **Features de aresta no mapa** — bônus e baús encostados em parede são
    desenhados deslocados pra borda da célula (visível nos losangos ao lado das
    caveiras). Hoje entram na área andável mas não são alvos.
-8. **Testes dos handlers de uma linha** (`stage_complete`, `game_complete`,
-   `title`, `menu`). Retorno esperado baixo — os caminhos com lógica já estão
-   cobertos.
 
 ### Resolvidos desde a última revisão desta lista
 
+- ~~Testes dos handlers de uma linha~~ — `tests/test_handlers.py` (15 testes): botão
+  de cada estado, memória dos handlers de fim e um handler por `GameState`.
 - ~~Fluxo de evolução de carta~~ — o estado `notice` (ADR-046) cobre as duas telas
   de confirmação que `jogo.md` descreve. Não precisava de frames, precisava de uma
   saída no prompt.
