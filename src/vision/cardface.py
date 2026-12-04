@@ -13,6 +13,7 @@ import cv2
 import numpy as np
 
 from src.vision.cards import CostCircle, card_bbox
+from src.vision.frame import check_frame
 
 # Região da arte dentro do `card_bbox` da carta levantada, em px (x0, y0, x1, y1).
 # Fora dela ficam o círculo de custo (pulsa), o nome (cortado na carta de ponta) e
@@ -60,6 +61,7 @@ def face_patch(frame: np.ndarray, circle: CostCircle) -> np.ndarray:
     (o recorte usa a escala fixa dela). O giro é em torno do centro do círculo,
     que é a âncora do recorte.
     """
+    check_frame(frame)
     x, y, _, _ = card_bbox(circle)
     x0, y0, x1, y1 = _ART
     center = (circle.x + circle.w / 2, circle.y + circle.h / 2)

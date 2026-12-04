@@ -13,6 +13,7 @@ import numpy as np
 from loguru import logger
 
 from src.vision.digits import Glyph, GlyphBook, find_glyphs, group_rows
+from src.vision.frame import check_frame
 
 ORB_BOX = (1015, 455, 1145, 585)
 HEART_BOX = (140, 450, 275, 580)
@@ -59,8 +60,10 @@ def orb_glyphs(frame: np.ndarray) -> list[Glyph]:
 def read_mana(frame: np.ndarray, book: GlyphBook | None = None) -> int | None:
     """Mana pelo livro de glifos, caindo pro Tesseract. None se ambos falharem.
 
-    Nunca levanta exceção: quem chama decide se vale gastar uma chamada de modelo.
+    Não levanta exceção por conteúdo de tela: quem chama decide se vale gastar uma
+    chamada de modelo. Frame fora de 1280x720 BGR levanta `FrameFormatError`.
     """
+    check_frame(frame)
     glyphs = orb_glyphs(frame)
     if book is not None:
         known = book.read(glyphs)
@@ -103,6 +106,7 @@ def read_hp(frame: np.ndarray, book: GlyphBook | None = None) -> tuple[int, int]
     HP fica em y=31..71, x=51..65, altura 17-18; o intruso em y=71..93, x=26,
     altura 22 — abaixo do par, que por isso continua sendo o topo.
     """
+    check_frame(frame)
     if book is None:
         return None
     rows = heart_rows(frame)

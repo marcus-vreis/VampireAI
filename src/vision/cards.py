@@ -27,6 +27,7 @@ import cv2
 import numpy as np
 
 from src.vision.digits import GlyphBook, find_glyphs
+from src.vision.frame import check_frame
 from src.vision.hud import text_mask
 
 # Faixas HSV (OpenCV: H 0-179) amostradas em frames reais.
@@ -285,6 +286,7 @@ def _faint_raised(
 
 def detect_card_slots(frame: np.ndarray) -> CardSlots:
     """Localiza os círculos de custo e o cursor na MÃO de combate."""
+    check_frame(frame)
     x0, y0, x1, y1 = _HAND_BOX
     hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)[y0:y1, x0:x1]
     circles = _dedup(_candidates(hsv, x0, y0))
@@ -305,6 +307,7 @@ def detect_choice_slots(frame: np.ndarray) -> CardSlots:
     orbe decorativo grande que vencia o critério de tamanho e apontava a carta
     errada. A selecionada é a que sobe — medido em 24-30px acima das demais.
     """
+    check_frame(frame)
     x0, y0, x1, y1 = _CHOICE_BOX
     hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)[y0:y1, x0:x1]
     circles = _complete_choice_circles(frame, _dedup(_candidates(hsv, x0, y0)))

@@ -24,6 +24,7 @@ import cv2
 import numpy as np
 
 from src.vision.cards import detect_card_slots
+from src.vision.frame import check_frame
 
 # Caixas em coordenadas do client area 1280x720.
 _MINIMAP_BOX = (705, 512, 1010, 720)
@@ -153,6 +154,7 @@ def _game_over_button_present(frame: np.ndarray) -> bool:
 
 def looks_like_game(frame: np.ndarray) -> bool:
     """Falso para frame chapado (branco, cinza) ou de ruído: não é tela renderizada."""
+    check_frame(frame)
     return _rendered(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
 
 
@@ -164,6 +166,7 @@ def _rendered(gray: np.ndarray) -> bool:
 
 def signature(frame: np.ndarray) -> ScreenSignature:
     """Mede a tela e emite um veredito. Não faz nenhuma chamada de modelo."""
+    check_frame(frame)
     parchment = _parchment_ratio(frame)
     slate = _slate_ratio(frame)
     cards = detect_card_slots(frame).visible_total
