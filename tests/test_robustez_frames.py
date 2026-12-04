@@ -3,7 +3,8 @@
 Duas familias, sem imagem nova (so o que ja esta em `dataset/`):
 
 1. Frames sinteticos do tamanho certo (1280x720): preto e ruido nao podem lancar
-   excecao em nenhum detector, e o preto nao pode virar tela de jogo.
+   excecao em nenhum detector, e o preto nao pode virar tela de jogo. Branco,
+   cinza chapado e ruido saem UNKNOWN, nao COMBAT (ADR-110).
 2. Frames reais com ruido gaussiano (sigma 2) ou recompressao JPEG q90: o veredito
    de tela e a direcao da seta do minimapa nao mudam. A CONTAGEM de cartas muda
    (medido: 9 a 28 de 75 frames mudam de contagem), mas isso so importa se a captura
@@ -25,7 +26,7 @@ from src.vision import hud
 from src.vision.cards import detect_card_slots, detect_choice_slots
 from src.vision.digits import GlyphBook
 from src.vision.minimap import locate, read_minimap
-from src.vision.screen import Verdict, signature
+from src.vision.screen import Verdict, looks_like_game, signature
 
 _DATASET = Path(__file__).resolve().parent.parent / "dataset"
 _FRAMES = sorted(_DATASET.glob("*.png")) + sorted((_DATASET / "referencia").glob("*.png"))
@@ -67,6 +68,33 @@ def test_frame_preto_nao_e_tela_de_jogo(book: GlyphBook):
     assert read_minimap(preto) is None
     assert hud.read_mana(preto, book) is None
     assert hud.read_hp(preto, book) is None
+
+
+@pytest.mark.parametrize("cor", [255, 128], ids=["branco", "cinza"])
+def test_frame_chapado_claro_nao_e_combate(cor: int):
+    """Era COMBAT: o cinza > 110 preenche as caixas das placas de turno."""
+    chapado = np.full((_ALTURA, _LARGURA, 3), cor, np.uint8)
+    assert signature(chapado).verdict is Verdict.UNKNOWN
+
+
+def test_frame_de_ruido_nao_e_combate():
+    rng = np.random.default_rng(0)
+    ruido = rng.integers(0, 256, (_ALTURA, _LARGURA, 3), dtype=np.uint8)
+    assert signature(ruido).verdict is Verdict.UNKNOWN
+
+
+def test_guarda_de_tela_aceita_todo_frame_versionado_mesmo_perturbado():
+    barrados = [
+        f"{caminho.name}:{nome}"
+        for caminho in _FRAMES
+        for nome, frame in _variantes(cv2.imread(str(caminho)))
+        if not looks_like_game(frame)
+    ]
+    assert not barrados
+
+
+def _variantes(frame: np.ndarray) -> list[tuple[str, np.ndarray]]:
+    return [("png", frame), ("ruido_s2", _ruido(frame)), ("jpeg_q90", _jpeg90(frame))]
 
 
 def _ruido(frame: np.ndarray) -> np.ndarray:

@@ -65,6 +65,13 @@ _GAME_OVER_BUTTON_PRESENT = 0.40
 # (baú abrindo, cena antes de a mão entrar): 0.010-0.030 em 6 frames conferidos
 # no olho, e combate comum fica em 0.017-0.052. Ver ADR-107.
 _SLATE_PANEL = 0.07
+# Guarda contra frame que não é tela de jogo (ADR-110). Branco, cinza chapado e
+# ruído passavam por COMBAT: cinza > 110 enche as caixas das placas de turno.
+# Medido nos 75 PNG de `dataset/`: desvio do cinza 28.5-68.3 (chapado: 0);
+# resíduo da mediana 3x3 1.07-3.99, até 4.90 com JPEG q90 e 7.06 com ruído
+# gaussiano sigma 8 (ruído uniforme 0-255: 37.1).
+_FLAT_STD = 12.0
+_NOISE_RESIDUAL = 15.0
 
 
 class Verdict(str, Enum):
@@ -144,6 +151,17 @@ def _game_over_button_present(frame: np.ndarray) -> bool:
     return float((blue > 0).mean()) >= _GAME_OVER_BUTTON_PRESENT
 
 
+def looks_like_game(frame: np.ndarray) -> bool:
+    """Falso para frame chapado (branco, cinza) ou de ruído: não é tela renderizada."""
+    return _rendered(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
+
+
+def _rendered(gray: np.ndarray) -> bool:
+    if float(gray.std()) < _FLAT_STD:
+        return False
+    return float(cv2.absdiff(gray, cv2.medianBlur(gray, 3)).mean()) <= _NOISE_RESIDUAL
+
+
 def signature(frame: np.ndarray) -> ScreenSignature:
     """Mede a tela e emite um veredito. Não faz nenhuma chamada de modelo."""
     parchment = _parchment_ratio(frame)
@@ -153,17 +171,20 @@ def signature(frame: np.ndarray) -> ScreenSignature:
     turn_buttons = _turn_buttons_present(frame)
     chest_button = _chest_button_present(frame)
     game_over_button = _game_over_button_present(frame)
-    brightness = float(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY).mean())
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    brightness = float(gray.mean())
 
+    verdict = _verdict(parchment, slate, cards, hud, turn_buttons, chest_button, game_over_button)
+    if verdict is not Verdict.NOT_GAME and not _rendered(gray):
+        # Preto continua NOT_GAME: o agente trata tela escura do jogo (ADR-099).
+        verdict = Verdict.UNKNOWN
     return ScreenSignature(
         parchment=round(parchment, 3),
         slate=round(slate, 3),
         cards=cards,
         hud=hud,
         brightness=round(brightness, 1),
-        verdict=_verdict(
-            parchment, slate, cards, hud, turn_buttons, chest_button, game_over_button
-        ),
+        verdict=verdict,
     )
 
 
