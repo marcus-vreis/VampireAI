@@ -371,6 +371,12 @@ esbarra num portão de grade. Mecânica a confirmar.
 
 **Testes:** 428 passando; 451 depois de `tests/test_handlers.py`.
 
+### Sessão 2026-12-04 — engenharia sem o jogo (634 testes)
+- `tests/conftest.py`: sem `dataset/` a sessão aborta com mensagem clara (antes: 172 pulados em silêncio e 7 quebrando).
+- `tests/test_dataset_labels.py`: catraca da CV sobre os 39 rótulos de `labels.jsonl` (veredito, mão, cursor, minimapa, escolha). Pisos = acerto de hoje; suba-os quando a CV melhorar. Lacunas registradas: menu 0/2, mão 6/13, cursor 5/12.
+- `tests/test_robustez_frames.py`: frames sintéticos e ruído/JPEG leve sobre o dataset.
+- Achados NÃO corrigidos (backlog): frame todo branco ou ruído vira `COMBAT` em `signature`; frame fora de 1280x720 ou em cinza lança `cv2.error` nos detectores; contagem de cartas oscila com ruído (só importa se a captura deixar de ser PNG).
+
 
 ## Próximo
 
