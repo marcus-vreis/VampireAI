@@ -13,6 +13,7 @@ from loguru import logger
 
 from src import gamepad
 from src.config import GAMEPAD
+from src.window import warn_if_unfocused
 
 
 def navigate_horizontal(steps: int) -> None:
@@ -30,11 +31,6 @@ def select_and_confirm(steps: int) -> None:
     navigate_horizontal(steps)
     time.sleep(GAMEPAD.post_dpad_settle_s)
     gamepad.confirm()
-
-
-def take_money_from_chest() -> None:
-    """Em baú sem cartas: aperta quadrado para sacar dinheiro."""
-    gamepad.cancel()
 
 
 def end_turn() -> None:
@@ -70,16 +66,28 @@ def walk_back() -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Ações de alto nível via gamepad.")
-    parser.add_argument("--action", required=True, choices=[
-        "confirm", "cancel", "skip", "turn_left", "turn_right",
-        "walk_forward", "walk_back", "end_turn",
-    ])
+    parser.add_argument(
+        "--action",
+        required=True,
+        choices=[
+            "confirm",
+            "cancel",
+            "skip",
+            "turn_left",
+            "turn_right",
+            "walk_forward",
+            "walk_back",
+            "end_turn",
+        ],
+    )
     parser.add_argument("--countdown", type=int, default=3)
     args = parser.parse_args()
 
     for s in range(args.countdown, 0, -1):
         logger.info("Executando {} em {}s — foque o jogo agora...", args.action, s)
         time.sleep(1)
+
+    warn_if_unfocused()
 
     {
         "confirm": confirm,
