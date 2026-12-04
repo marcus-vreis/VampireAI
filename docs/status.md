@@ -374,6 +374,18 @@ esbarra num portão de grade. Mecânica a confirmar.
 ### Sessão 2026-12-04 — engenharia sem o jogo (634 testes)
 - `tests/conftest.py`: sem `dataset/` a sessão aborta com mensagem clara (antes: 172 pulados em silêncio e 7 quebrando).
 - `tests/test_dataset_labels.py`: catraca da CV sobre os 39 rótulos de `labels.jsonl` (veredito, mão, cursor, minimapa, escolha). Pisos = acerto de hoje; suba-os quando a CV melhorar. Lacunas registradas: menu 0/2, mão 6/13, cursor 5/12.
+- Lacunas da catraca investigadas frame a frame, olhando cada PNG. **Pisos mantidos**: nenhuma correção de CV melhorou sem regredir outro frame. Rótulos NÃO alterados.
+  - Rótulo errado (o frame não mostra o que o rótulo diz; a CV acerta):
+    - `20260830T170628062_label_menu` e `20260901T193152929_label_menu`: são o mapa (minimapa, setas, pergaminho). Menu 0/2 vem daqui; já apontado no commit 3595181.
+    - `20260901T173049900_label_combat`: é o mapa com um morcego chegando, sem mão. Conta como erro de mão e de cursor.
+    - `20260830T170502990_label_combat`: 6 cartas e nenhuma levantada; o rótulo diz 5 e cursor na 1ª.
+    - `20260830T170347897_label_combat`: a levantada é a 6ª (Osso); o rótulo diz a 1ª.
+    - `20260830T170528772`, `20260901T191119868` e `20260901T191235401` (`_label_combat`): nenhuma carta levantada; os rótulos dizem 1ª, 4ª e 5ª. No `191235401` a mão visível também é 4, não 5.
+  - Defeito de CV (rótulo certo), sem correção que não regrida:
+    1. Círculo de custo com a metade direita dessaturada (Phiera Der Tuphello, custo 3): saturação mediana 87, abaixo do corte 150 de `_BLUE_LO`. A máscara pega um crescente de 13x22. Perde 1 carta em `170528772` (e em `191235401`). Baixar o corte para 80-130 recupera esse frame mas perde um círculo em `192921058` e `192944062` e muda as escolhas de 20-23 frames: mão 4-5/13.
+    2. Selo "FREE" (estrela azul) colado no círculo: vira um blob 39x40 com preenchimento 0.358. Perde a Bíblia em `193006862` e `193033786` (neste, o cursor sai 1ª em vez de 2ª). Separar blobs grandes por erosão de 1px recupera o `193033786` (mão 7/13, cursor 6/12), mas cria círculo falso em outros 14 frames, entre eles `face_varinha_direita` (6 para 7) e três telas de baú; com 2-3px não ganha nada e ainda muda 4-25 frames.
+  - Limite conhecido, não defeito: `20260901T194059381` tem 6 cartas, mas os balões "Briga"/"Grátis" cobrem os círculos das duas últimas e a levantada é a última visível. É o caso ambíguo de `hidden_idx`, que só a travessia resolve.
+  - Com os rótulos conferidos, a CV erra 5 de 13 mãos (2 por "FREE", 2 pela Phiera, 1 ambígua) e 1 de 12 cursores ("FREE").
 - `tests/test_robustez_frames.py`: frames sintéticos e ruído/JPEG leve sobre o dataset.
 - ~~Frame todo branco ou ruído vira `COMBAT` em `signature`~~: sai `UNKNOWN` (ADR-110).
 - ~~Frame fora de 1280x720 ou em cinza lança `cv2.error` nos detectores~~: `FrameFormatError` com a causa (ADR-111).

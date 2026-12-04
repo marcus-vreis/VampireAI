@@ -37,11 +37,13 @@ _PISO_VEREDITO = {
     "chest": (1, 1),
     "chest_card_target": (2, 2),
     "game_over": (1, 1),
-    "menu": (0, 2),  # lacuna conhecida: CV nao devolve UNKNOWN para o menu
+    "menu": (0, 2),  # os 2 rotulos menu sao o mapa: rotulo errado (docs/status.md)
 }
 
 # (estado, campo) -> (acertos minimos, total esperado)
 _PISO_CAMPO = {
+    # mao e cursor: 3 e 6 rotulos errados; o resto e "FREE", Phiera e o caso ambiguo
+    # de hidden_idx. Analise frame a frame em docs/status.md (sessao 2026-12-04).
     ("combat", "hand_size"): (6, 13),
     ("combat", "cursor"): (5, 12),
     ("map", "facing"): (8, 8),
