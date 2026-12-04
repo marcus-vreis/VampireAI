@@ -1,0 +1,95 @@
+"""Robustez da CV: frames degenerados e perturbados nao derrubam nem trocam o veredito.
+
+Duas familias, sem imagem nova (so o que ja esta em `dataset/`):
+
+1. Frames sinteticos do tamanho certo (1280x720): preto e ruido nao podem lancar
+   excecao em nenhum detector, e o preto nao pode virar tela de jogo.
+2. Frames reais com ruido gaussiano (sigma 2) ou recompressao JPEG q90: o veredito
+   de tela e a direcao da seta do minimapa nao mudam. A CONTAGEM de cartas muda
+   (medido: 9 a 28 de 75 frames mudam de contagem), mas isso so importa se a captura
+   deixar de ser PNG sem perda, o que nao e o caso (`src/capture.py`).
+
+Fora de escopo e nao coberto: frames de tamanho diferente de 1280x720 ou em tons
+de cinza fazem os detectores lancar `cv2.error` (sem guarda hoje em `signature`).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+from src.vision import hud
+from src.vision.cards import detect_card_slots, detect_choice_slots
+from src.vision.digits import GlyphBook
+from src.vision.minimap import locate, read_minimap
+from src.vision.screen import Verdict, signature
+
+_DATASET = Path(__file__).resolve().parent.parent / "dataset"
+_FRAMES = sorted(_DATASET.glob("*.png")) + sorted((_DATASET / "referencia").glob("*.png"))
+_LARGURA, _ALTURA = 1280, 720
+
+
+def _ids(caminhos: list[Path]) -> list[str]:
+    return [c.name[:24] for c in caminhos]
+
+
+@pytest.fixture
+def book(tmp_path: Path) -> GlyphBook:
+    return GlyphBook(tmp_path / "glyphs.json")
+
+
+@pytest.fixture(params=["preto", "ruido"])
+def sintetico(request: pytest.FixtureRequest) -> np.ndarray:
+    if request.param == "preto":
+        return np.zeros((_ALTURA, _LARGURA, 3), np.uint8)
+    rng = np.random.default_rng(0)
+    return rng.integers(0, 256, (_ALTURA, _LARGURA, 3), dtype=np.uint8)
+
+
+def test_detectores_nao_lancam_em_frame_sintetico(sintetico: np.ndarray, book: GlyphBook):
+    signature(sintetico)
+    detect_card_slots(sintetico)
+    detect_choice_slots(sintetico)
+    locate(sintetico)
+    read_minimap(sintetico)
+    hud.read_mana(sintetico, book)
+    hud.read_hp(sintetico, book)
+
+
+def test_frame_preto_nao_e_tela_de_jogo(book: GlyphBook):
+    preto = np.zeros((_ALTURA, _LARGURA, 3), np.uint8)
+    assert signature(preto).verdict is Verdict.NOT_GAME
+    assert detect_card_slots(preto).visible_total == 0
+    assert detect_card_slots(preto).selected_idx is None
+    assert read_minimap(preto) is None
+    assert hud.read_mana(preto, book) is None
+    assert hud.read_hp(preto, book) is None
+
+
+def _ruido(frame: np.ndarray) -> np.ndarray:
+    rng = np.random.default_rng(0)
+    return np.clip(frame.astype(np.int16) + rng.normal(0, 2, frame.shape), 0, 255).astype(np.uint8)
+
+
+def _jpeg90(frame: np.ndarray) -> np.ndarray:
+    ok, buf = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 90])
+    assert ok
+    return cv2.imdecode(buf, cv2.IMREAD_COLOR)
+
+
+def _direcao(frame: np.ndarray) -> str | None:
+    mm = read_minimap(frame)
+    return mm.facing.value if mm else None
+
+
+@pytest.mark.parametrize("perturba", [_ruido, _jpeg90], ids=["ruido_s2", "jpeg_q90"])
+@pytest.mark.parametrize("caminho", _FRAMES, ids=_ids(_FRAMES))
+def test_veredito_e_direcao_sobrevivem_a_perturbacao_leve(caminho: Path, perturba):
+    frame = cv2.imread(str(caminho))
+    assert frame is not None
+    perturbado = perturba(frame)
+    assert signature(perturbado).verdict is signature(frame).verdict
+    assert _direcao(perturbado) == _direcao(frame)
