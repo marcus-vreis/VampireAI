@@ -42,6 +42,7 @@ pare: isso é bug de arquitetura, não prompt mal escrito.
   - `cardface.py` — identidade da carta levantada pela arte desinclinada
   - `digits.py` — livro glifo→algarismo, aprendido em runtime
   - `regions.py` — regiões em fração do client area
+  - `frame.py` — valida o frame (BGR 1280x720) na entrada dos detectores
   - `debug.py` — anota um frame com tudo que a CV vê
   - `templates/` — sprites de ícone recortados de frame real
 - `src/gamepad.py` — primitivas de gamepad
@@ -85,7 +86,7 @@ pare: isso é bug de arquitetura, não prompt mal escrito.
 - `ruff check . && ruff format .` — lint + format
 
 ## Verificacao
-- Local: `.venv\Scripts\python.exe -m pytest -o addopts="" -q` (638 passando, ~20s;
+- Local: `.venv\Scripts\python.exe -m pytest -o addopts="" -q` (713 passando, ~30s;
   sem jogo, sem GPU, sem Ollama; `dataset/` versionado e suficiente).
   `-o addopts=""` mostra a contagem; o `-q` do pyproject a esconde.
 - CI: `.github/workflows/checks.yml` roda a mesma suite em Linux (com Xvfb, porque

@@ -2002,3 +2002,28 @@ agente o trata como tela escura do próprio jogo (ADR-099) e aborta no replay.
 **Limites:** ruído de amplitude pequena (uniforme 100-156: desvio 10.8, resíduo
 8.1) só é pego pelo desvio; um frame real muito escuro e chapado continua
 `NOT_GAME` pelo ramo antigo. Não validado ao vivo.
+
+## ADR-111: Frame fora de 1280x720 BGR é recusado com erro do projeto (2026-12-04)
+**Data:** 2026-12-04
+**Contexto:** `tests/test_robustez_frames.py` (PR #8) registrou que frame fora de
+1280x720 ou em tons de cinza fazia os detectores lançarem `cv2.error` cru.
+Medido em 2026-12-04 sobre um frame de combate: cinza (2D ou 1 canal) quebra os
+7 detectores; 640x360 quebra 5 de 7; float32 quebra mana e HP. Pior que o erro
+é o silêncio: 1920x1080 e 1280x800 passam em todos, lendo as caixas fixas no
+lugar errado.
+**Decisão:** `src/vision/frame.py::check_frame` é o ponto único de validação e
+`FrameFormatError(ValueError)` o erro, com a causa na mensagem (None, cinza,
+canais/dtype, tamanho). É chamado na entrada de `signature`, `looks_like_game`,
+`detect_card_slots`, `detect_choice_slots`, `locate` (logo `read_minimap`),
+`read_mana`, `read_hp`, `read_cost` e `face_patch`. Nada é redimensionado nem
+convertido: cinza para BGR não teria a cor que todo detector mede, e
+redimensionar esconderia janela no tamanho errado. BGRA também é recusado;
+nenhum caminho do projeto o produz (`capture.grab` salva RGB em PNG).
+**Exceção:** `locate` ancora no pergaminho em vez de recortar caixa fixa e já lia
+os prints de `jogo.md` (1260-1276 x 720-747, `tests/test_nav.py`). Ele só exige
+que o frame contenha a caixa de busca `(640, 440, 1180, 720)`.
+**No agente:** `FrameFormatError` é `ValueError`, então cai no contador de falhas
+do loop (`_MAX_PARSE_FAILS`): janela no tamanho errado aborta em 3 passos com a
+causa no log, em vez de jogar com caixas deslocadas.
+**Medidas:** nenhum dos 75 PNG de `dataset/` muda de saída (snapshot de
+veredito, mão, cursor, escolha e minimapa). Custo: uma comparação de shape.

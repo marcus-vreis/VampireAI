@@ -20,6 +20,7 @@ import cv2
 import numpy as np
 
 from src.vision.cards import CostCircle
+from src.vision.frame import check_frame
 
 _TEMPLATES = Path(__file__).resolve().parent / "templates" / "cost_digits.json"
 _SIDE = 16  # o glifo é normalizado pra 16x16 = 256 bits
@@ -77,6 +78,7 @@ def _exemplars() -> list[tuple[int, np.ndarray]]:
 
 def read_cost(frame: np.ndarray, circle: CostCircle) -> int | None:
     """Custo da carta cujo círculo é `circle`, ou None se o algarismo é desconhecido."""
+    check_frame(frame)
     patch = frame[max(0, circle.y) : circle.y + circle.h, max(0, circle.x) : circle.x + circle.w]
     if patch.size == 0:
         return None

@@ -376,7 +376,8 @@ esbarra num portão de grade. Mecânica a confirmar.
 - `tests/test_dataset_labels.py`: catraca da CV sobre os 39 rótulos de `labels.jsonl` (veredito, mão, cursor, minimapa, escolha). Pisos = acerto de hoje; suba-os quando a CV melhorar. Lacunas registradas: menu 0/2, mão 6/13, cursor 5/12.
 - `tests/test_robustez_frames.py`: frames sintéticos e ruído/JPEG leve sobre o dataset.
 - ~~Frame todo branco ou ruído vira `COMBAT` em `signature`~~: sai `UNKNOWN` (ADR-110).
-- Achados NÃO corrigidos (backlog): frame fora de 1280x720 ou em cinza lança `cv2.error` nos detectores; contagem de cartas oscila com ruído (só importa se a captura deixar de ser PNG).
+- ~~Frame fora de 1280x720 ou em cinza lança `cv2.error` nos detectores~~: `FrameFormatError` com a causa (ADR-111).
+- Achados NÃO corrigidos (backlog): contagem de cartas oscila com ruído (só importa se a captura deixar de ser PNG).
 
 
 ## Próximo

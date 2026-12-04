@@ -21,6 +21,8 @@ from enum import Enum
 import cv2
 import numpy as np
 
+from src.vision.frame import check_frame
+
 _MINIMAP_BOX = (705, 512, 1010, 720)
 # Margem de busca em volta da caixa nominal, pra localizar o pergaminho por âncora.
 _SEARCH_BOX = (640, 440, 1180, 720)
@@ -146,7 +148,10 @@ def locate(frame: np.ndarray) -> tuple[int, int, int, int] | None:
     combate a busca devolvia a área inteira (arte de carta cai na mesma faixa de
     cinza) e um círculo de custo azul passava por seta do jogador. Mapa de verdade
     fica em ~0.88 de pergaminho; combate, em ~0.17.
+
+    Por ancorar, aceita frame de outro tamanho que contenha a busca (ADR-111).
     """
+    check_frame(frame, _SEARCH_BOX)
     sx0, sy0, sx1, sy1 = _SEARCH_BOX
     gray = cv2.cvtColor(frame[sy0:sy1, sx0:sx1], cv2.COLOR_BGR2GRAY)
     mask = cv2.inRange(gray, _PARCHMENT_LO, _PARCHMENT_HI)

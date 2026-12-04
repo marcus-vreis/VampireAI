@@ -10,8 +10,9 @@ Duas familias, sem imagem nova (so o que ja esta em `dataset/`):
    (medido: 9 a 28 de 75 frames mudam de contagem), mas isso so importa se a captura
    deixar de ser PNG sem perda, o que nao e o caso (`src/capture.py`).
 
-Fora de escopo e nao coberto: frames de tamanho diferente de 1280x720 ou em tons
-de cinza fazem os detectores lancar `cv2.error` (sem guarda hoje em `signature`).
+3. Frames fora do formato (outro tamanho, tons de cinza, float, None): todo detector
+   levanta `FrameFormatError` com a causa, nunca `cv2.error` cru nem leitura
+   silenciosa das caixas no lugar errado (ADR-111).
 """
 
 from __future__ import annotations
@@ -23,8 +24,11 @@ import numpy as np
 import pytest
 
 from src.vision import hud
-from src.vision.cards import detect_card_slots, detect_choice_slots
+from src.vision.cardface import face_patch
+from src.vision.cards import CostCircle, detect_card_slots, detect_choice_slots
+from src.vision.cost import read_cost
 from src.vision.digits import GlyphBook
+from src.vision.frame import FrameFormatError, check_frame
 from src.vision.minimap import locate, read_minimap
 from src.vision.screen import Verdict, looks_like_game, signature
 
@@ -121,3 +125,67 @@ def test_veredito_e_direcao_sobrevivem_a_perturbacao_leve(caminho: Path, perturb
     perturbado = perturba(frame)
     assert signature(perturbado).verdict is signature(frame).verdict
     assert _direcao(perturbado) == _direcao(frame)
+
+
+_COMBATE = _DATASET / "20260830T135106101_label_combat.png"
+_CIRCULO = CostCircle(x=600, y=400, w=33, h=33)
+
+
+def _fora_do_formato() -> dict[str, np.ndarray | None]:
+    frame = cv2.imread(str(_COMBATE))
+    assert frame is not None
+    cinza = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    return {
+        "none": None,
+        "cinza_2d": cinza,
+        "cinza_1canal": cinza[..., None],
+        "bgra": cv2.cvtColor(frame, cv2.COLOR_BGR2BGRA),
+        "640x360": cv2.resize(frame, (640, 360)),
+        "1920x1080": cv2.resize(frame, (1920, 1080)),
+        "1280x800": cv2.copyMakeBorder(frame, 0, 80, 0, 0, cv2.BORDER_CONSTANT),
+        "float32": frame.astype(np.float32),
+    }
+
+
+_DETECTORES = {
+    "signature": lambda f, _b: signature(f),
+    "detect_card_slots": lambda f, _b: detect_card_slots(f),
+    "detect_choice_slots": lambda f, _b: detect_choice_slots(f),
+    "locate": lambda f, _b: locate(f),
+    "read_minimap": lambda f, _b: read_minimap(f),
+    "read_mana": hud.read_mana,
+    "read_hp": hud.read_hp,
+    "read_cost": lambda f, _b: read_cost(f, _CIRCULO),
+    "face_patch": lambda f, _b: face_patch(f, _CIRCULO),
+}
+
+
+# O minimapa ancora a busca no pergaminho e le os prints de `jogo.md` (1260-1276 x
+# 720-747, `tests/test_nav.py`): so recusa frame que nao contem a caixa de busca.
+_ACEITOS = {(d, c) for d in ("locate", "read_minimap") for c in ("1280x800", "1920x1080")}
+
+
+@pytest.mark.parametrize("detector", sorted(_DETECTORES))
+@pytest.mark.parametrize("caso", sorted(_fora_do_formato()))
+def test_frame_fora_do_formato_levanta_erro_do_projeto(caso: str, detector: str, book: GlyphBook):
+    frame = _fora_do_formato()[caso]
+    if (detector, caso) in _ACEITOS:
+        _DETECTORES[detector](frame, book)
+        return
+    with pytest.raises(FrameFormatError, match="720x1280x3"):
+        _DETECTORES[detector](frame, book)
+
+
+def test_mensagem_diz_a_causa():
+    frame = cv2.imread(str(_COMBATE))
+    with pytest.raises(FrameFormatError, match="tons de cinza"):
+        check_frame(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
+    with pytest.raises(FrameFormatError, match="1280x720"):
+        check_frame(cv2.resize(frame, (640, 360)))
+    with pytest.raises(FrameFormatError, match="None"):
+        check_frame(None)
+
+
+def test_frame_no_formato_passa_sem_copia():
+    frame = cv2.imread(str(_COMBATE))
+    assert check_frame(frame) is frame
