@@ -377,7 +377,10 @@ esbarra num portão de grade. Mecânica a confirmar.
 - `tests/test_robustez_frames.py`: frames sintéticos e ruído/JPEG leve sobre o dataset.
 - ~~Frame todo branco ou ruído vira `COMBAT` em `signature`~~: sai `UNKNOWN` (ADR-110).
 - ~~Frame fora de 1280x720 ou em cinza lança `cv2.error` nos detectores~~: `FrameFormatError` com a causa (ADR-111).
-- Achados NÃO corrigidos (backlog): contagem de cartas oscila com ruído (só importa se a captura deixar de ser PNG).
+- Contagem de cartas oscila com ruído: causa medida, **não corrigida** (só importa se a captura deixar de ser PNG sem perda, `src/capture.py`). Mão, cursor ou círculos visíveis mudam em 9 dos 75 PNG de `dataset/` com ruído gaussiano sigma 2 e em 24 com JPEG q90.
+  - Causa: `cards._candidates` é uma cadeia de cortes duros sobre a máscara HSV, e o ruído troca de lado os pixels na borda das faixas de cor. Duas famílias: círculo real perdido (o preenchimento cai para 0.32-0.36, abaixo de `_MIN_FILL` = 0.36, ou o círculo magenta se parte em pedaços < 16px) e blob falso de 16-29px que passa a cumprir os cortes (24 casos nas duas perturbações).
+  - O limiar não é o problema sozinho: nos PNG, o maior preenchimento barrado só por ele é 0.358 e o menor aceito 0.376. Qualquer valor nessa folga deixa os 75 frames iguais e não muda a oscilação (medido de 0.360 a 0.375).
+  - Pré-filtro antes da máscara muda os próprios PNG: mediana 3x3 baixa a oscilação para 5 (ruído) e 12 (JPEG) mas muda os círculos de 34 dos 75 frames; bilateral, 8 e 15 mudando 30; gaussiano 3x3 piora (16 e 26). Sem correção que preserve os PNG, fica como está.
 
 
 ## Próximo

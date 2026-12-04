@@ -8,7 +8,8 @@ Duas familias, sem imagem nova (so o que ja esta em `dataset/`):
 2. Frames reais com ruido gaussiano (sigma 2) ou recompressao JPEG q90: o veredito
    de tela e a direcao da seta do minimapa nao mudam. A CONTAGEM de cartas muda
    (medido: 9 a 28 de 75 frames mudam de contagem), mas isso so importa se a captura
-   deixar de ser PNG sem perda, o que nao e o caso (`src/capture.py`).
+   deixar de ser PNG sem perda, o que nao e o caso (`src/capture.py`). Causa medida
+   em `docs/status.md` (sessao 2026-12-04).
 
 3. Frames fora do formato (outro tamanho, tons de cinza, float, None): todo detector
    levanta `FrameFormatError` com a causa, nunca `cv2.error` cru nem leitura
