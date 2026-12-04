@@ -1980,3 +1980,25 @@ carta com a posição da mão (mesmo slot, mesma inclinação).
 run como gabarito. Carta com custo ilegível continua fora do cache
 (`_worth_caching`): a Gatti Amari, que tem símbolo no lugar do custo, é relida
 pelo modelo toda vez. Não validado ao vivo.
+
+## ADR-110: Frame chapado ou de ruído é `UNKNOWN`, não combate (2026-12-04)
+**Data:** 2026-12-04
+**Contexto:** `tests/test_robustez_frames.py` (PR #8) achou que um frame todo
+branco, cinza chapado ou de ruído uniforme saía `Verdict.COMBAT` de `signature`:
+cinza > 110 enche as caixas das placas "Jogar todas"/"Finalizar turno", e o ramo
+de combate não exige mais nada. O agente tentaria jogar carta numa captura que não
+mostra o jogo. O preto já saía `NOT_GAME`.
+**Decisão:** `looks_like_game` mede duas coisas no cinza do frame inteiro: desvio
+padrão (chapado) e média do resíduo contra a mediana 3x3 (ruído). Fora da faixa,
+o veredito vira `Verdict.UNKNOWN`, que já existe e delega ao VLM com a lista de
+telas raras. `NOT_GAME` continua vindo só do ramo escuro de `_verdict`, porque o
+agente o trata como tela escura do próprio jogo (ADR-099) e aborta no replay.
+**Medidas (75 PNG de `dataset/`):**
+- Desvio do cinza 28.5-68.3; branco e cinza chapado, 0. Limiar < 12.
+- Resíduo da mediana 1.07-3.99; com ruído gaussiano sigma 2, até 4.73; com JPEG
+  q90, até 4.90; com sigma 8, até 7.06; ruído uniforme 0-255, 37.1. Limiar > 15.
+- Nenhum dos 75 frames muda de veredito, mão, cursor, escolha ou minimapa
+  (snapshot antes/depois). Custo: ~3ms por `signature`.
+**Limites:** ruído de amplitude pequena (uniforme 100-156: desvio 10.8, resíduo
+8.1) só é pego pelo desvio; um frame real muito escuro e chapado continua
+`NOT_GAME` pelo ramo antigo. Não validado ao vivo.
